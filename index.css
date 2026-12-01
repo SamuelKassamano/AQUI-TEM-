@@ -3151,3 +3151,621 @@ a {
     height: 105px !important;
   }
 }
+
+/* ==========================================================================
+   ESPÍRITO NATALÍCIO — AQUI TEM ANGOLA (CHRISTMAS EDITION STYLES)
+   ========================================================================== */
+
+/* Screen-reader only SEO H1 */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 1. Barra de Topo Festiva */
+.christmas-top-bar {
+  background: linear-gradient(90deg, #B91C1C 0%, #D9480F 30%, #FF6500 68%, #15803D 100%) !important;
+  box-shadow: 0 2px 10px rgba(185, 28, 28, 0.28);
+}
+
+/* 2. Pisca-Pisca / Luzes de Natal Subtis no Cabeçalho */
+.header-nav {
+  overflow: visible;
+}
+
+.christmas-lights-strand {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -9px;
+  height: 12px;
+  pointer-events: none;
+  z-index: 1002;
+  overflow: hidden;
+}
+
+.christmas-lights-wire {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(21, 128, 61, 0.45), rgba(185, 28, 28, 0.45), rgba(234, 179, 8, 0.55), rgba(21, 128, 61, 0.45));
+}
+
+.christmas-lights-bulbs {
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  width: 100%;
+  padding: 0 12px;
+}
+
+.christmas-bulb {
+  width: 7px;
+  height: 10px;
+  border-radius: 50% 50% 55% 55%;
+  background: var(--bulb-color, #FACC15);
+  box-shadow: 0 0 8px var(--bulb-color, #FACC15), 0 0 14px rgba(255, 215, 0, 0.35);
+  margin-top: 1px;
+  animation: christmasTwinkle 2.2s ease-in-out infinite;
+  opacity: 0.92;
+}
+
+@keyframes christmasTwinkle {
+  0%, 100% {
+    opacity: 0.48;
+    transform: scale(0.9);
+    box-shadow: 0 0 4px var(--bulb-color, #FACC15);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+    box-shadow: 0 0 10px var(--bulb-color, #FACC15), 0 0 16px var(--bulb-color, #FACC15);
+  }
+}
+
+/* 3. Neve Suave Global */
+.christmas-snow-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9990;
+  overflow: hidden;
+}
+
+.christmas-snowflake {
+  position: absolute;
+  top: -24px;
+  color: #FFFFFF;
+  text-shadow: 0 0 6px rgba(255, 165, 0, 0.45), 0 1px 4px rgba(15, 23, 42, 0.25);
+  user-select: none;
+  will-change: transform;
+  animation-name: christmasSnowFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+[data-theme="dark"] .christmas-snowflake {
+  color: #FEF3C7;
+  text-shadow: 0 0 8px rgba(250, 204, 21, 0.65);
+}
+
+@keyframes christmasSnowFall {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate3d(16px, 25vh, 0) rotate(90deg);
+  }
+  50% {
+    transform: translate3d(-14px, 50vh, 0) rotate(180deg);
+  }
+  75% {
+    transform: translate3d(18px, 75vh, 0) rotate(270deg);
+  }
+  100% {
+    transform: translate3d(-10px, 105vh, 0) rotate(360deg);
+  }
+}
+
+/* 4. Banner Hero de Natal (Perfeitamente Ajustado na Área) */
+.hero-section-christmas {
+  margin-top: 22px;
+}
+
+.hero-banner-christmas {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: #FFFFFF;
+  border: 2px solid rgba(255, 145, 0, 0.55);
+  box-shadow: 0 18px 42px rgba(217, 72, 15, 0.2), 0 0 0 4px rgba(250, 204, 21, 0.14);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.hero-banner-christmas:hover {
+  box-shadow: 0 22px 48px rgba(217, 72, 15, 0.26), 0 0 0 4px rgba(250, 204, 21, 0.24);
+}
+
+.hero-christmas-img-link {
+  display: block;
+  width: 100%;
+  line-height: 0;
+  background: #F59E0B;
+}
+
+.hero-christmas-banner-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: cover;
+  aspect-ratio: 820 / 312;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-banner-christmas:hover .hero-christmas-banner-img {
+  transform: scale(1.012);
+}
+
+/* Faíscas subtis nas bordas do banner */
+.christmas-banner-sparkle {
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+  color: #FEF08A;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.9), 0 0 16px rgba(250, 204, 21, 0.85);
+  animation: christmasSparklePulse 2.8s ease-in-out infinite;
+}
+
+.christmas-banner-sparkle.s1 { top: 12px; left: 16px; font-size: 1.05rem; animation-delay: 0s; }
+.christmas-banner-sparkle.s2 { top: 16px; right: 16%; font-size: 0.95rem; animation-delay: 0.8s; }
+.christmas-banner-sparkle.s3 { bottom: 64px; left: 12%; font-size: 0.9rem; animation-delay: 1.5s; }
+.christmas-banner-sparkle.s4 { top: 44%; right: 14px; font-size: 1rem; animation-delay: 2.1s; }
+
+@keyframes christmasSparklePulse {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.85) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.22) rotate(25deg);
+  }
+}
+
+/* Faixa Compacta de Ações abaixo da imagem do banner */
+.hero-christmas-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 20px;
+  background: linear-gradient(90deg, #FFF7ED 0%, #FFFFFF 50%, #FEF2F2 100%);
+  border-top: 1px solid rgba(255, 101, 0, 0.2);
+}
+
+[data-theme="dark"] .hero-christmas-bar {
+  background: linear-gradient(90deg, #1E1410 0%, #151C2C 50%, #1F1215 100%);
+  border-top-color: rgba(255, 145, 0, 0.25);
+}
+
+.hero-christmas-bar-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.christmas-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #DC2626, #EA580C);
+  color: #FFFFFF;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(220, 38, 38, 0.25);
+}
+
+.hero-christmas-bar-text {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.hero-christmas-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.nav-btn-christmas {
+  background: linear-gradient(135deg, #DC2626 0%, #FF6500 100%);
+  color: #FFFFFF;
+  border: none;
+  box-shadow: 0 4px 14px rgba(220, 38, 38, 0.3);
+}
+
+.nav-btn-christmas:hover {
+  background: linear-gradient(135deg, #B91C1C 0%, #EA580C 100%);
+  color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+.hero-christmas-cta {
+  padding: 8px 16px;
+  height: 36px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+/* 5. Títulos e Cards de Produto com Espírito Natalício */
+.christmas-section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.christmas-title-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.12), rgba(255, 101, 0, 0.14));
+  color: #C2410C;
+  border: 1px solid rgba(220, 38, 38, 0.25);
+}
+
+[data-theme="dark"] .christmas-title-tag {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.25), rgba(255, 101, 0, 0.25));
+  color: #FDBA74;
+  border-color: rgba(251, 146, 60, 0.35);
+}
+
+.christmas-product-card {
+  position: relative;
+  border-top: 2px solid rgba(220, 38, 38, 0.22);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.christmas-product-card:hover {
+  border-color: rgba(234, 88, 12, 0.65);
+  box-shadow: 0 14px 30px rgba(220, 38, 38, 0.12), 0 0 0 1px rgba(250, 204, 21, 0.35);
+}
+
+.christmas-card-snowflake {
+  position: absolute;
+  top: 48px;
+  right: 12px;
+  z-index: 4;
+  font-size: 0.88rem;
+  color: #F59E0B;
+  opacity: 0.52;
+  pointer-events: none;
+  transition: transform 0.4s ease, opacity 0.3s ease;
+}
+
+.christmas-product-card:hover .christmas-card-snowflake {
+  opacity: 0.95;
+  transform: rotate(65deg) scale(1.25);
+  color: #DC2626;
+}
+
+.christmas-product-badge {
+  background: linear-gradient(135deg, #DC2626 0%, #EA580C 100%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.28);
+}
+
+/* 6. Página de Catálogo de Produtos (/produtos) — Hero & Faixa de Natal */
+.christmas-page-hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #7F1D1D 0%, #9A3412 48%, #14532D 100%) !important;
+  border-bottom: 3px solid #FACC15;
+}
+
+.christmas-page-hero::before {
+  background: radial-gradient(circle at 80% 20%, rgba(250, 204, 21, 0.26), transparent 60%) !important;
+}
+
+.christmas-hero-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ch-particle {
+  position: absolute;
+  color: rgba(254, 240, 138, 0.72);
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
+  animation: christmasFloatParticle 5s ease-in-out infinite;
+}
+
+.ch-particle.p1 { top: 18%; left: 8%; font-size: 1.2rem; animation-delay: 0s; }
+.ch-particle.p2 { top: 30%; left: 26%; font-size: 0.9rem; animation-delay: 1.1s; }
+.ch-particle.p3 { top: 16%; right: 24%; font-size: 1.35rem; animation-delay: 0.5s; }
+.ch-particle.p4 { bottom: 22%; right: 12%; font-size: 1rem; animation-delay: 1.8s; }
+.ch-particle.p5 { bottom: 18%; left: 16%; font-size: 1.1rem; animation-delay: 2.4s; }
+.ch-particle.p6 { top: 45%; right: 6%; font-size: 0.95rem; animation-delay: 0.9s; }
+
+@keyframes christmasFloatParticle {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translateY(-10px) rotate(20deg);
+    opacity: 0.95;
+  }
+}
+
+.christmas-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(254, 240, 138, 0.45);
+  color: #FEF08A;
+  font-size: 0.78rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+  backdrop-filter: blur(6px);
+}
+
+.christmas-catalog-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 20px;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #FFF7ED 0%, #FEF2F2 55%, #F0FDF4 100%);
+  border: 1px solid rgba(220, 38, 38, 0.24);
+  box-shadow: 0 6px 18px rgba(220, 38, 38, 0.08);
+}
+
+[data-theme="dark"] .christmas-catalog-strip {
+  background: linear-gradient(135deg, rgba(127, 29, 29, 0.32) 0%, rgba(154, 52, 18, 0.28) 55%, rgba(20, 83, 45, 0.32) 100%);
+  border-color: rgba(250, 204, 21, 0.28);
+}
+
+.christmas-catalog-strip-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.christmas-catalog-icon {
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+.christmas-catalog-strip-left strong {
+  display: block;
+  font-size: 0.94rem;
+  color: var(--text-main);
+}
+
+.christmas-catalog-strip-left span {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.christmas-catalog-tag {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #15803D, #16A34A);
+  color: #FFFFFF;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* 7. Página Individual do Produto (/produto/:slug) — Efeitos Natalícios */
+.christmas-product-showcase {
+  border: 1.5px solid rgba(220, 38, 38, 0.28) !important;
+  box-shadow: 0 12px 32px rgba(220, 38, 38, 0.08) !important;
+}
+
+.christmas-product-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 20px;
+  background: linear-gradient(90deg, #B91C1C 0%, #EA580C 55%, #15803D 100%);
+  color: #FFFFFF;
+  font-size: 0.84rem;
+}
+
+.christmas-ribbon-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(254, 240, 138, 0.55);
+  color: #FEF08A;
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.christmas-product-stage {
+  background: radial-gradient(circle at top right, #FFFBEB 0%, #FFFFFF 55%, #FEF2F2 100%) !important;
+  border-right: 1px solid rgba(220, 38, 38, 0.12);
+}
+
+.christmas-stage-sparkle {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+  color: #F59E0B;
+  animation: christmasSparklePulse 3s ease-in-out infinite;
+}
+
+.christmas-stage-sparkle.s1 { bottom: 18px; left: 18px; font-size: 1rem; opacity: 0.6; }
+.christmas-stage-sparkle.s2 { top: 56px; right: 20px; font-size: 0.85rem; animation-delay: 1s; opacity: 0.55; }
+.christmas-stage-sparkle.s3 { bottom: 26px; right: 22px; font-size: 1.05rem; animation-delay: 1.8s; opacity: 0.6; }
+
+.christmas-price-box {
+  background: linear-gradient(135deg, #FFF7ED 0%, #FEF2F2 100%);
+  border: 1.5px solid rgba(234, 88, 12, 0.28);
+  position: relative;
+}
+
+[data-theme="dark"] .christmas-price-box {
+  background: linear-gradient(135deg, rgba(154, 52, 18, 0.2) 0%, rgba(127, 29, 29, 0.22) 100%);
+  border-color: rgba(251, 146, 60, 0.35);
+}
+
+.christmas-price-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #B91C1C;
+  background: rgba(220, 38, 38, 0.1);
+  padding: 3px 9px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+
+[data-theme="dark"] .christmas-price-tag {
+  color: #FCA5A5;
+  background: rgba(220, 38, 38, 0.24);
+}
+
+.christmas-gift-assurance {
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(21, 128, 61, 0.08), rgba(234, 88, 12, 0.08));
+  border: 1px dashed rgba(21, 128, 61, 0.38);
+}
+
+.christmas-gift-assurance-title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #15803D;
+  margin-bottom: 6px;
+}
+
+[data-theme="dark"] .christmas-gift-assurance-title {
+  color: #4ADE80;
+}
+
+.christmas-gift-assurance-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* 8. Rodapé Festivo */
+.christmas-theme-active .footer {
+  border-top: 3px solid transparent;
+  border-image: linear-gradient(90deg, #DC2626, #FACC15, #FF6500, #16A34A, #DC2626) 1;
+}
+
+.christmas-footer-greeting {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #FDE047;
+  margin-bottom: 4px;
+}
+
+/* Responsividade Natalícia */
+@media (max-width: 768px) {
+  .hero-christmas-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 10px 14px;
+    gap: 10px;
+  }
+
+  .hero-christmas-bar-text {
+    font-size: 0.78rem;
+  }
+
+  .hero-christmas-bar-actions {
+    width: 100%;
+  }
+
+  .hero-christmas-cta {
+    flex: 1;
+    justify-content: center;
+    font-size: 0.78rem;
+    padding: 8px 10px;
+  }
+
+  .christmas-product-ribbon {
+    padding: 8px 14px;
+    font-size: 0.78rem;
+  }
+
+  .christmas-catalog-strip {
+    padding: 12px 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-section-christmas {
+    margin-top: 12px;
+  }
+
+  .hero-banner-christmas {
+    border-radius: 14px;
+  }
+
+  .christmas-lights-strand {
+    bottom: -7px;
+    height: 10px;
+  }
+
+  .christmas-bulb {
+    width: 5px;
+    height: 8px;
+  }
+}
+
+/* Respeitar preferência de movimento reduzido */
+@media (prefers-reduced-motion: reduce) {
+  .christmas-snowflake,
+  .christmas-bulb,
+  .christmas-banner-sparkle,
+  .ch-particle,
+  .christmas-stage-sparkle {
+    animation: none !important;
+  }
+}

@@ -65,6 +65,9 @@ export default function Footer() {
 
         {/* Linha 3: Informações operacionais e direitos reservados */}
         <div className="footer-line-bottom">
+          <div className="christmas-footer-greeting">
+            🎄 Feliz Natal e Boas Festas! Aqui tem amor, aqui tem presente 🎁
+          </div>
           <span>
             © {new Date().getFullYear()} AQUI TEM Angola • Produtos 100% Originais com Garantia Oficial • Multicaixa Express / BFA • Luanda, Angola
           </span>

@@ -137,8 +137,16 @@ export default function ProductsPage() {
 
   return (
     <Layout>
-      {/* Page Hero Header */}
-      <div className="page-hero">
+      {/* Page Hero Header — Especial de Natal */}
+      <div className="page-hero christmas-page-hero">
+        <div className="christmas-hero-particles" aria-hidden="true">
+          <span className="ch-particle p1">❄</span>
+          <span className="ch-particle p2">✦</span>
+          <span className="ch-particle p3">❅</span>
+          <span className="ch-particle p4">★</span>
+          <span className="ch-particle p5">❄</span>
+          <span className="ch-particle p6">✦</span>
+        </div>
         <div className="page-hero-container">
           <div className="page-breadcrumbs">
             <Link to="/">Início</Link>
@@ -151,16 +159,30 @@ export default function ProductsPage() {
               </>
             )}
           </div>
+          <div className="christmas-hero-pill">
+            🎄 Especial de Natal AQUI TEM • Presentes 100% Originais
+          </div>
           <h1 className="page-hero-title">
-            Catálogo de <span>Produtos</span>
+            Catálogo de <span>Natal & Produtos</span> 🎁
           </h1>
           <p className="page-hero-sub">
-            Explore a seleção completa de eletrônicos, tecnologia Oraimo original, utilidades inteligentes e eletrodomésticos com garantia oficial e entrega em Angola.
+            Tudo para ti e para oferecer a quem tu amas! Explore a seleção completa de eletrónicos, tecnologia Oraimo original e eletrodomésticos com garantia oficial e entrega rápida em Angola.
           </p>
         </div>
       </div>
 
       <div className="page-content-wrapper">
+        {/* Faixa Natalícia de Presentes no Catálogo */}
+        <div className="christmas-catalog-strip">
+          <div className="christmas-catalog-strip-left">
+            <span className="christmas-catalog-icon">🎅</span>
+            <div>
+              <strong>Aqui tem amor, aqui tem presente!</strong>
+              <span>Caixas 100% seladas prontas para oferecer • Entregas em Luanda e províncias para este Natal</span>
+            </div>
+          </div>
+          <span className="christmas-catalog-tag">✨ 10% OFF a pronto pagamento</span>
+        </div>
         {/* Filters and Controls */}
         <div
           style={{

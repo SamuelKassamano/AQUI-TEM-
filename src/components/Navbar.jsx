@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 
 import LanguageSelector from './LanguageSelector';
+import { ChristmasFairyLights } from './ChristmasEffects';
 import { useLanguage } from '../context/LanguageContext';
 import { useStore } from '../context/StoreContext';
 import { CATEGORIES } from '../../data/products';
@@ -78,13 +79,13 @@ export default function Navbar() {
 
   return (
     <>
-      {/* Top Announcement Bar */}
-      <div className="top-bar">
-        <span className="top-bar-main">{t('topBarMsg')}</span>
+      {/* Top Announcement Bar - Especial de Natal */}
+      <div className="top-bar christmas-top-bar">
+        <span className="top-bar-main">🎄 Natal Chegou na AQUI TEM! • 🎁 Presentes 100% Originais em Angola</span>
         <span className="top-bar-sep" style={{ opacity: 0.6 }}>|</span>
         <span className="top-bar-sub">📱 {t('whatsappSupport')}</span>
         <span className="top-bar-sep" style={{ opacity: 0.6 }}>|</span>
-        <span className="top-bar-sub">🇦🇴 {t('fastDelivery')}</span>
+        <span className="top-bar-sub">🎅 {t('fastDelivery')}</span>
       </div>
 
       {/* Main Header Taskbar */}
@@ -177,6 +178,7 @@ export default function Navbar() {
             </button>
           </div>
         </div>
+        <ChristmasFairyLights />
       </header>
 
 

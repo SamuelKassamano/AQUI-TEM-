@@ -57,6 +57,7 @@ import {
 } from './src/seo/structuredData';
 import Chatbot from './src/components/Chatbot';
 import VoiceAssistantWelcome from './src/components/VoiceAssistantWelcome';
+import ChristmasEffects, { ChristmasFairyLights } from './src/components/ChristmasEffects';
 
 export default function App() {
   const { lang, t } = useLanguage();
@@ -94,16 +95,6 @@ export default function App() {
   const [activeVideoStart, setActiveVideoStart] = useState(0);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [activeInfoModal, setActiveInfoModal] = useState(null);
-
-  // Auto-switch cover flyers every 15 seconds
-  const [heroImageIndex, setHeroImageIndex] = useState(0);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setHeroImageIndex(prev => (prev + 1) % (HERO_COVER_IMAGES.length || 1));
-    }, 15000);
-    return () => clearInterval(timer);
-  }, []);
 
   // Filtered and Sorted Products (Active products only, searches name, brand, category, description, SKU)
   const filteredProducts = useMemo(() => {
@@ -179,17 +170,18 @@ export default function App() {
 
   return (
     <>
+      <ChristmasEffects />
       <Chatbot />
       <VoiceAssistantWelcome />
-      <div className="app-container">
+      <div className="app-container christmas-theme-active">
 
-        {/* Top Announcement Bar */}
-        <div className="top-bar">
-          <span className="top-bar-main">{t('topBarMsg')}</span>
+        {/* Top Announcement Bar - Especial de Natal */}
+        <div className="top-bar christmas-top-bar">
+          <span className="top-bar-main">🎄 Natal Chegou na AQUI TEM! • 🎁 Presentes 100% Originais em Angola</span>
           <span className="top-bar-sep" style={{ opacity: 0.6 }}>|</span>
           <span className="top-bar-sub">📱 {t('whatsappSupport')}</span>
           <span className="top-bar-sep" style={{ opacity: 0.6 }}>|</span>
-          <span className="top-bar-sub">🇦🇴 {t('fastDelivery')}</span>
+          <span className="top-bar-sub">🎅 {t('fastDelivery')}</span>
         </div>
 
         {/* Slim & Organized Header Taskbar */}
@@ -266,6 +258,7 @@ export default function App() {
               </button>
             </div>
           </div>
+          <ChristmasFairyLights />
         </header>
 
         {/* Side Menu Drawer */}
@@ -511,46 +504,52 @@ export default function App() {
           </div>
         )}
 
-        {/* Hero Banner Section */}
-        <section className="hero-section">
-          <div className="hero-banner">
-            <div className="hero-text-col">
-              <span className="hero-tag">
-                <Zap size={14} /> {t('heroTag')}
-              </span>
-              <h1 className="hero-title">{t('heroTitle')}</h1>
-              <p className="hero-subtitle">{t('heroSubtitle')}</p>
+        {/* Hero Banner Section — Especial de Natal AQUI TEM */}
+        <section className="hero-section hero-section-christmas">
+          <h1 className="sr-only">
+            Natal Chegou na AQUI TEM Angola — {t('heroTitle')}
+          </h1>
+          <div className="hero-banner-christmas">
+            {/* Brilho e faíscas subtis de Natal nas bordas */}
+            <span className="christmas-banner-sparkle s1" aria-hidden="true">✦</span>
+            <span className="christmas-banner-sparkle s2" aria-hidden="true">❄</span>
+            <span className="christmas-banner-sparkle s3" aria-hidden="true">✦</span>
+            <span className="christmas-banner-sparkle s4" aria-hidden="true">❄</span>
 
-              <div className="hero-cta-group">
-                <a href="#catalogo" className="nav-btn nav-btn-orange hero-cta-btn">
-                  {t('buyNow')} <ArrowRight size={18} />
+            <a
+              href="#catalogo"
+              className="hero-christmas-img-link"
+              aria-label="Natal Chegou na AQUI TEM — Ver Ofertas de Natal"
+            >
+              <img
+                src="/banner-natal-aquitem.jpg"
+                alt="Natal Chegou na AQUI TEM — Tudo para ti e para oferecer a quem tu amas. Aqui tem amor, aqui tem presente."
+                className="hero-christmas-banner-img"
+                loading="eager"
+                decoding="async"
+              />
+            </a>
+
+            <div className="hero-christmas-bar">
+              <div className="hero-christmas-bar-info">
+                <span className="christmas-pill-badge">🎄 Especial de Natal</span>
+                <span className="hero-christmas-bar-text">
+                  Aqui tem amor, aqui tem presente • Produtos 100% originais com entrega rápida em Angola
+                </span>
+              </div>
+              <div className="hero-christmas-bar-actions">
+                <a href="#catalogo" className="nav-btn nav-btn-christmas hero-christmas-cta">
+                  🎁 {t('buyNow')} <ArrowRight size={15} />
                 </a>
                 <a
-                  href="https://wa.me/244950752933?text=Olá%20Aqui%20Tem!%20Quero%20saber%20mais%20sobre%20as%20promoções."
+                  href="https://wa.me/244950752933?text=Ol%C3%A1%20Aqui%20Tem!%20Vi%20o%20especial%20de%20Natal%20e%20quero%20saber%20mais%20sobre%20os%20presentes%20e%20promo%C3%A7%C3%B5es."
                   target="_blank"
                   rel="noreferrer"
-                  className="nav-btn hero-cta-btn hero-cta-whatsapp"
+                  className="nav-btn hero-cta-whatsapp hero-christmas-cta"
                 >
-                  <MessageCircle size={18} /> {t('chatWhatsapp')}
+                  <MessageCircle size={15} /> {t('chatWhatsapp')}
                 </a>
               </div>
-            </div>
-
-            <div className="hero-img-container">
-              <img
-                key={HERO_COVER_IMAGES[heroImageIndex]?.id || heroImageIndex}
-                src={HERO_COVER_IMAGES[heroImageIndex]?.url || HERO_COVER_IMAGES[heroImageIndex]?.remoteUrl || HERO_BANNER_FALLBACK}
-                alt={HERO_COVER_IMAGES[heroImageIndex]?.title || "Promoções Aqui Tem Angola"}
-                referrerPolicy="no-referrer"
-                onError={(e) => {
-                  if (HERO_COVER_IMAGES[heroImageIndex]?.remoteUrl && e.currentTarget.src !== HERO_COVER_IMAGES[heroImageIndex]?.remoteUrl) {
-                    e.currentTarget.src = HERO_COVER_IMAGES[heroImageIndex].remoteUrl;
-                  } else {
-                    e.currentTarget.onerror = null;
-                    e.currentTarget.src = HERO_BANNER_FALLBACK;
-                  }
-                }}
-              />
             </div>
           </div>
         </section>
@@ -736,8 +735,9 @@ export default function App() {
         {/* Products Catalog */}
         <section className="products-section">
           <div className="section-header">
-            <h2 className="section-title">
-              {t('featuredProducts')} ({filteredProducts.length})
+            <h2 className="section-title christmas-section-title">
+              🎄 {t('featuredProducts')} ({filteredProducts.length})
+              <span className="christmas-title-tag">🎁 Presentes de Natal</span>
             </h2>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -787,13 +787,14 @@ export default function App() {
                 const productSlug = product.slug || createSlug(product.name);
 
                 return (
-                  <div key={product.id} className="product-card">
+                  <div key={product.id} className="product-card christmas-product-card">
+                    <span className="christmas-card-snowflake" aria-hidden="true">❄</span>
                     {(isOutOfStock || product.badge) && (
                       <span
-                        className="product-badge"
+                        className="product-badge christmas-product-badge"
                         style={isOutOfStock ? { background: '#DC2626', color: '#FFFFFF' } : undefined}
                       >
-                        {isOutOfStock ? t('outOfStock') : product.badge}
+                        {isOutOfStock ? t('outOfStock') : `🎁 ${product.badge}`}
                       </span>
                     )}
 
@@ -1369,6 +1370,9 @@ export default function App() {
 
             {/* Line 3: Copyright, Payment & Location */}
             <div className="footer-line-bottom">
+              <div className="christmas-footer-greeting">
+                🎄 Feliz Natal e Boas Festas! Aqui tem amor, aqui tem presente 🎁
+              </div>
               <span>© {new Date().getFullYear()} AQUI TEM • {t('allRightsReserved')} • Pagamento Antecipado Seguro (Multicaixa Express / IBAN) • Avenida Fidel de Castro, Benfica - Zona Verde, Cabolombo, Luanda - Angola</span>
             </div>
           </div>

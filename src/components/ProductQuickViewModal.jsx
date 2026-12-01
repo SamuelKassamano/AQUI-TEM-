@@ -51,7 +51,11 @@ export default function ProductQuickViewModal({ product, onClose }) {
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content modal-product-detail" onClick={e => e.stopPropagation()}>
+      <div className="modal-content modal-product-detail christmas-product-showcase" onClick={e => e.stopPropagation()}>
+        <div className="christmas-product-ribbon" style={{ paddingRight: '52px' }}>
+          <span>🎄 <strong>Especial de Natal AQUI TEM</strong> — Presente 100% original e selado!</span>
+          <span className="christmas-ribbon-pill">🎁 Ideal para Oferecer</span>
+        </div>
         <button className="btn-close-modal" onClick={onClose}>
           <X size={20} />
         </button>

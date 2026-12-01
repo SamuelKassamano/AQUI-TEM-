@@ -213,28 +213,42 @@ export default function ProductPage() {
         </nav>
 
         <section
+          className="christmas-product-showcase"
           style={{
             background: 'var(--bg-card)',
-            border: '1px solid var(--border-light)',
             borderRadius: '18px',
             boxShadow: 'var(--shadow-sm)',
             overflow: 'hidden'
           }}
         >
+          {/* Faixa Especial de Natal no Topo do Produto */}
+          <div className="christmas-product-ribbon">
+            <span>🎄 <strong>Especial de Natal AQUI TEM</strong> — Produto 100% original e selado na caixa, ideal para oferecer!</span>
+            <span className="christmas-ribbon-pill">🎁 Presente Garantido</span>
+          </div>
+
           <div className="modal-grid">
             {/* Image & Gallery Column */}
-            <div style={{ display: 'flex', flexDirection: 'column', background: '#FFFFFF', padding: '16px', alignItems: 'center', justifyContent: 'center' }}>
+            <div className="christmas-product-stage" style={{ display: 'flex', flexDirection: 'column', background: '#FFFFFF', padding: '16px', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+              <span className="christmas-stage-sparkle s1" aria-hidden="true">❄</span>
+              <span className="christmas-stage-sparkle s2" aria-hidden="true">✦</span>
+              <span className="christmas-stage-sparkle s3" aria-hidden="true">❅</span>
+
               <div className="modal-img-col" style={{ width: '100%', position: 'relative' }}>
-                {(Number(product.stock) <= 0 || product.badge) && (
+                {(Number(product.stock) <= 0 || product.badge) ? (
                   <span
-                    className="product-badge"
+                    className="product-badge christmas-product-badge"
                     style={{
                       top: '12px',
                       left: '12px',
                       ...(Number(product.stock) <= 0 ? { background: '#DC2626', color: '#FFFFFF' } : {})
                     }}
                   >
-                    {Number(product.stock) <= 0 ? t('outOfStock') : product.badge}
+                    {Number(product.stock) <= 0 ? t('outOfStock') : `🎁 ${product.badge}`}
+                  </span>
+                ) : (
+                  <span className="product-badge christmas-product-badge" style={{ top: '12px', left: '12px' }}>
+                    🎄 Ideal para Presente
                   </span>
                 )}
                 <button
@@ -339,8 +353,9 @@ export default function ProductPage() {
                 </span>
               </div>
 
-              {/* Price Box */}
-              <div style={{ padding: '14px', background: 'var(--bg-main)', borderRadius: '12px', border: '1px solid var(--border-light)', marginBottom: '16px' }}>
+              {/* Price Box — Especial de Natal */}
+              <div className="christmas-price-box" style={{ padding: '14px', borderRadius: '12px', marginBottom: '16px' }}>
+                <div className="christmas-price-tag">🎄 Oferta Especial de Natal</div>
                 {previousPrice && (
                   <div className="old-price">
                     {t('before')}: {formatPriceKz(previousPrice, lang)}
@@ -437,6 +452,16 @@ export default function ProductPage() {
                     </a>
                   </>
                 )}
+
+                {/* Garantia Natalícia de Presente e Entrega */}
+                <div className="christmas-gift-assurance">
+                  <div className="christmas-gift-assurance-title">🎁 Pronto para Oferecer neste Natal</div>
+                  <div className="christmas-gift-assurance-items">
+                    <span>✨ Caixa original lacrada</span>
+                    <span>🚚 Entrega rápida Luanda & Províncias</span>
+                    <span>🛡️ Garantia Oficial 7 dias</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -548,8 +573,9 @@ export default function ProductPage() {
         {relatedProducts.length > 0 && (
           <section style={{ marginTop: '36px' }}>
             <div className="section-header" style={{ marginBottom: '16px' }}>
-              <h2 className="section-title" style={{ fontSize: '1.3rem' }}>
-                {t('relatedProducts')}
+              <h2 className="section-title christmas-section-title" style={{ fontSize: '1.3rem' }}>
+                🎁 {t('relatedProducts')}
+                <span className="christmas-title-tag">🎄 Sugestões de Natal</span>
               </h2>
             </div>
 
@@ -560,8 +586,9 @@ export default function ProductPage() {
                 const relSlug = rel.slug || createSlug(rel.name);
 
                 return (
-                  <div key={rel.id} className="product-card">
-                    {rel.badge && <span className="product-badge">{rel.badge}</span>}
+                  <div key={rel.id} className="product-card christmas-product-card">
+                    <span className="christmas-card-snowflake" aria-hidden="true">❄</span>
+                    {rel.badge && <span className="product-badge christmas-product-badge">🎁 {rel.badge}</span>}
                     <Link to={`/produto/${relSlug}`} className="product-img-wrapper" style={{ display: 'flex' }}>
                       <img
                         key={rel.image_url || rel.image}

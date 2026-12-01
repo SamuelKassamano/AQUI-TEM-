@@ -25,13 +25,14 @@ export default function ProductCard({ product, onQuickView }) {
   const productSlug = product.slug || createSlug(product.name);
 
   return (
-    <div className="product-card">
+    <div className="product-card christmas-product-card">
+      <span className="christmas-card-snowflake" aria-hidden="true">❄</span>
       {(isOutOfStock || product.badge) && (
         <span
-          className="product-badge"
+          className="product-badge christmas-product-badge"
           style={isOutOfStock ? { background: '#DC2626', color: '#FFFFFF' } : undefined}
         >
-          {isOutOfStock ? (t('outOfStock') || 'Esgotado') : product.badge}
+          {isOutOfStock ? (t('outOfStock') || 'Esgotado') : `🎁 ${product.badge}`}
         </span>
       )}
 
