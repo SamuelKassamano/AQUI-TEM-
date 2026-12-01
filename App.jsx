@@ -838,12 +838,11 @@ export default function App() {
                       <Heart size={15} color={isFav ? '#F37021' : '#64748B'} fill={isFav ? '#F37021' : 'none'} />
                     </button>
 
-                    <div
+                    <Link
+                      to={`/produto/${productSlug}`}
                       className={`product-img-wrapper${product.whiteBg ? ' white-bg' : ''}${product.orangeBg ? ' orange-bg' : ''}`}
-                      onClick={() => {
-                        trackProductView(product.name, effectivePrice);
-                        setSelectedProduct(product);
-                      }}
+                      onClick={() => trackProductView(product.name, effectivePrice)}
+                      style={{ textDecoration: 'none' }}
                     >
                       <img
                         key={product.image_url || product.image}
@@ -860,20 +859,19 @@ export default function App() {
                           }
                         }}
                       />
-                    </div>
+                    </Link>
 
                     <div className="product-body">
                       <span className="product-category">{product.category}</span>
-                      <h3
-                        className="product-name"
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => {
-                          trackProductView(product.name, effectivePrice);
-                          setSelectedProduct(product);
-                        }}
+                      <Link
+                        to={`/produto/${productSlug}`}
+                        onClick={() => trackProductView(product.name, effectivePrice)}
+                        style={{ textDecoration: 'none', color: 'inherit' }}
                       >
-                        {product.name}
-                      </h3>
+                        <h3 className="product-name" style={{ cursor: 'pointer' }}>
+                          {product.name}
+                        </h3>
+                      </Link>
 
                       <div className="rating-row">
                         <div className="stars">
@@ -916,23 +914,14 @@ export default function App() {
                             <Plus size={18} /> {t('addToCart')}
                           </button>
                         )}
-                        <button
-                          className="btn-view-details"
-                          title={t('viewDetails')}
-                          onClick={() => {
-                            trackProductView(product.name, effectivePrice);
-                            setSelectedProduct(product);
-                          }}
-                        >
-                          <Eye size={18} />
-                        </button>
                         <Link
                           to={`/produto/${productSlug}`}
                           className="btn-view-details"
-                          title={t('openProductPage')}
+                          title={t('openProductPage') || 'Ver página do produto'}
+                          onClick={() => trackProductView(product.name, effectivePrice)}
                           style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}
                         >
-                          <ExternalLink size={16} />
+                          <Eye size={18} />
                         </Link>
                       </div>
                     </div>

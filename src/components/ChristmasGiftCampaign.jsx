@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useRef, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Gift, Plus, CheckCircle, Sparkles, ShoppingBag, ArrowRight, ChevronDown, ChevronUp } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
@@ -6,7 +6,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { getTranslatedProduct } from '../utils/productTranslations';
 import { createSlug } from '../utils/slug';
 
-// Produtos selecionados para a fileira automática "Especial de Natal — Compre 3+ Leve 1 Grátis"
+// Produtos selecionados para a fileira automática e deslizável "Especial de Natal — Compre 3+ Leve 1 Grátis"
 const CURATED_CAMPAIGN_PATTERNS = [
   'spacebuds neo',
   'toast 10',
@@ -37,6 +37,16 @@ export default function ChristmasGiftCampaign() {
   } = useStore();
 
   const [showAllGifts, setShowAllGifts] = useState(false);
+
+  // Refs para o carrossel contínuo interativo (roda sozinho, mas o cliente pode parar, clicar e deslizar/recuar)
+  const viewportRef = useRef(null);
+  const isPausedRef = useRef(false);
+  const isDraggingRef = useRef(false);
+  const dragStartXRef = useRef(0);
+  const dragScrollLeftRef = useRef(0);
+  const dragMovedRef = useRef(false);
+  const resumeTimerRef = useRef(null);
+  const scrollPosRef = useRef(0);
 
   // Selecionar 8 produtos reais em estoque para rodar na fileira automática
   const campaignProducts = useMemo(() => {
@@ -73,9 +83,114 @@ export default function ChristmasGiftCampaign() {
   const hiddenGiftsCount = Math.max(0, eligibleFreeGifts.length - 3);
   const progressPercent = Math.min(100, Math.round((cartTotalQuantity / freeGiftMinQty) * 100));
 
+  // Pausar suavemente quando o cliente interage e retomar automaticamente após parar de mexer
+  const pauseAutoScroll = useCallback(() => {
+    isPausedRef.current = true;
+    if (resumeTimerRef.current) {
+      clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleResumeAutoScroll = useCallback((delayMs = 1800) => {
+    if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    resumeTimerRef.current = setTimeout(() => {
+      if (viewportRef.current) {
+        scrollPosRef.current = viewportRef.current.scrollLeft;
+      }
+      isPausedRef.current = false;
+    }, delayMs);
+  }, []);
+
+  // Auto-scroll contínuo com requestAnimationFrame + loop infinito suave (permite recuar ou avançar livremente!)
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el || campaignProducts.length === 0) return;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
+
+    let rafId = null;
+    let lastTime = performance.now();
+    scrollPosRef.current = el.scrollLeft;
+
+    const step = (now) => {
+      const dt = Math.min(now - lastTime, 48);
+      lastTime = now;
+
+      if (!isPausedRef.current && !isDraggingRef.current && el.scrollWidth > el.clientWidth) {
+        const halfWidth = el.scrollWidth / 2;
+        const speedPxPerMs = 0.042; // ~42px/s — suave, legível e contínuo
+        scrollPosRef.current += speedPxPerMs * dt;
+        if (scrollPosRef.current >= halfWidth) {
+          scrollPosRef.current -= halfWidth;
+        }
+        el.scrollLeft = scrollPosRef.current;
+      }
+
+      rafId = requestAnimationFrame(step);
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    };
+  }, [campaignProducts.length]);
+
+  // Suporte para arrastar com o rato no desktop (além de deslizar com o dedo no telemóvel)
+  const handleMouseDown = (e) => {
+    const el = viewportRef.current;
+    if (!el) return;
+    pauseAutoScroll();
+    isDraggingRef.current = true;
+    dragMovedRef.current = false;
+    dragStartXRef.current = e.pageX - el.offsetLeft;
+    dragScrollLeftRef.current = el.scrollLeft;
+  };
+
+  const handleMouseMove = (e) => {
+    if (!isDraggingRef.current || !viewportRef.current) return;
+    const x = e.pageX - viewportRef.current.offsetLeft;
+    const walk = (x - dragStartXRef.current) * 1.25;
+    if (Math.abs(walk) > 6) {
+      dragMovedRef.current = true;
+    }
+    viewportRef.current.scrollLeft = dragScrollLeftRef.current - walk;
+    scrollPosRef.current = viewportRef.current.scrollLeft;
+  };
+
+  const handleMouseUpOrLeave = () => {
+    if (isDraggingRef.current) {
+      isDraggingRef.current = false;
+      setTimeout(() => {
+        dragMovedRef.current = false;
+      }, 80);
+    }
+    scheduleResumeAutoScroll(1600);
+  };
+
+  const handleScrollSync = () => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const halfWidth = el.scrollWidth / 2;
+    if (halfWidth > 0) {
+      if (el.scrollLeft >= halfWidth) {
+        el.scrollLeft -= halfWidth;
+      } else if (el.scrollLeft <= 1 && isPausedRef.current) {
+        // Permite recuar infinitamente para produtos que já passaram!
+        el.scrollLeft = halfWidth - 2;
+      }
+    }
+    scrollPosRef.current = el.scrollLeft;
+  };
+
   if (campaignProducts.length === 0) return null;
 
-  // Duplicar a lista para loop contínuo e suave da direita para a esquerda sem cliques
+  // Duplicar a lista para loop infinito suave ao deslizar para frente ou para trás
   const scrollingItems = [...campaignProducts, ...campaignProducts];
 
   return (
@@ -90,7 +205,7 @@ export default function ChristmasGiftCampaign() {
               <span className="cg-gold-highlight">1 Presente Grátis!</span>
             </h2>
             <p className="cg-subtitle">
-              Auto-aplicado no carrinho e checkout ao atingir <strong>{freeGiftMinQty}+ produtos</strong>.
+              Auto-aplicado no carrinho e checkout ao atingir <strong>{freeGiftMinQty}+ produtos</strong>. Deslize para ver ou recuar!
             </p>
           </div>
 
@@ -146,9 +261,25 @@ export default function ChristmasGiftCampaign() {
           )}
         </div>
 
-        {/* Fileira Única com Troca Automática Contínua pela Direita (sem setas/cliques) */}
-        <div className="cg-marquee-viewport" aria-label="Produtos em destaque de Natal">
-          <div className="cg-marquee-track">
+        {/* Fileira Interativa: Roda Sozinha, Pausa ao Tocar/Passar e Permite Deslizar/Recuar Livremente */}
+        <div
+          ref={viewportRef}
+          className="cg-marquee-viewport cg-interactive-scroll"
+          aria-label="Produtos em destaque de Natal — deslize para ver ou recuar"
+          onMouseEnter={pauseAutoScroll}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUpOrLeave}
+          onMouseLeave={handleMouseUpOrLeave}
+          onTouchStart={pauseAutoScroll}
+          onTouchEnd={() => scheduleResumeAutoScroll(2200)}
+          onWheel={() => {
+            pauseAutoScroll();
+            scheduleResumeAutoScroll(2000);
+          }}
+          onScroll={handleScrollSync}
+        >
+          <div className="cg-marquee-track cg-interactive-track">
             {scrollingItems.map((product, idx) => {
               const price = getEffectivePrice(product);
               const slug = product.slug || createSlug(product.name);
@@ -162,11 +293,16 @@ export default function ChristmasGiftCampaign() {
                       to={`/produto/${slug}`}
                       className="cg-main-prod-img-wrap"
                       title={product.name}
+                      draggable={false}
+                      onClick={(e) => {
+                        if (dragMovedRef.current) e.preventDefault();
+                      }}
                     >
                       <img
                         src={product.image_url || product.image || '/logo.jpg'}
                         alt={product.name}
                         loading="lazy"
+                        draggable={false}
                         onError={(e) => {
                           e.currentTarget.onerror = null;
                           e.currentTarget.src = product.fallbackImage || '/logo.jpg';
@@ -187,6 +323,7 @@ export default function ChristmasGiftCampaign() {
                           alt={pairedGift.name}
                           className="cg-gift-mini-img"
                           loading="lazy"
+                          draggable={false}
                           onError={(e) => {
                             e.currentTarget.onerror = null;
                             e.currentTarget.src = '/logo.jpg';
@@ -199,7 +336,14 @@ export default function ChristmasGiftCampaign() {
                     </div>
                   </div>
 
-                  <Link to={`/produto/${slug}`} className="cg-offer-name">
+                  <Link
+                    to={`/produto/${slug}`}
+                    className="cg-offer-name"
+                    draggable={false}
+                    onClick={(e) => {
+                      if (dragMovedRef.current) e.preventDefault();
+                    }}
+                  >
                     {product.name}
                   </Link>
 
@@ -211,7 +355,10 @@ export default function ChristmasGiftCampaign() {
                   <button
                     type="button"
                     className="cg-offer-add-btn"
-                    onClick={() => addToCart(product)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      addToCart(product);
+                    }}
                   >
                     <Plus size={13} /> Adicionar
                   </button>
@@ -221,7 +368,7 @@ export default function ChristmasGiftCampaign() {
           </div>
         </div>
 
-        {/* Selector Compacto de Brindes (2-3 visíveis + Ver mais produtos) */}
+        {/* Selector Compacto de Brindes (3 visíveis + Ver mais produtos) */}
         {eligibleFreeGifts.length > 0 && (
           <div className="cg-gift-selector-panel">
             <div className="cg-gift-selector-top">
@@ -278,7 +425,7 @@ export default function ChristmasGiftCampaign() {
         {/* Rodapé Fino */}
         <div className="cg-footer-row">
           <span className="cg-footer-note">
-            * Estoque limitado de brindes natalícios, por ordem de chegada.
+            * Estoque limitado • Toque e deslize para parar ou recuar nos produtos.
           </span>
           <a href="#catalogo" className="cg-catalog-btn">
             Ver Catálogo Completo <ArrowRight size={13} />

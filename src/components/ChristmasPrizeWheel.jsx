@@ -200,13 +200,13 @@ export default function ChristmasPrizeWheel() {
 
             <div className="christmas-wheel-header">
               <span className="christmas-wheel-pill">
-                <Sparkles size={13} /> CAMPANHA ESPECIAL DE NATAL AQUI TEM
+                <Sparkles size={11} /> ESPECIAL DE NATAL AQUI TEM
               </span>
               <h2 className="christmas-wheel-title">
-                🎄 Roda da Sorte de Natal 🎁
+                🎄 Roda da Sorte de Natal
               </h2>
               <p className="christmas-wheel-sub">
-                Gire a roda e ganhe cupões de desconto utilizáveis imediatamente nas suas compras de Natal!
+                Gire e ganhe cupões de desconto imediatos para as suas compras!
               </p>
             </div>
 
@@ -226,7 +226,7 @@ export default function ChristmasPrizeWheel() {
                       key={idx}
                       className="christmas-wheel-rim-dot"
                       style={{
-                        transform: `rotate(${angle}deg) translateY(calc(-1 * var(--rim-radius, 146px)))`,
+                        transform: `rotate(${angle}deg) translateY(calc(-1 * var(--rim-radius, 108px)))`,
                         animationDelay: `${(idx % 2) * 0.4}s`
                       }}
                     />
@@ -304,19 +304,19 @@ export default function ChristmasPrizeWheel() {
               </div>
             </div>
 
-            {/* Resultado / Acção */}
+            {/* Resultado Compacto e Elegante */}
             {hasWon && !isSpinning ? (
               <div className="christmas-wheel-win-box">
                 <div className="christmas-win-celebration">
-                  🎉 PARABÉNS! VOCÊ GANHOU <strong>5% DE DESCONTO</strong>! 🎄
+                  🎉 Parabéns! Ganhou <strong>5% OFF</strong> 🎄
                 </div>
                 <p className="christmas-win-desc">
-                  Use o seu cupão exclusivo de Natal em qualquer produto da loja — já foi activado para a sua compra!
+                  Cupão activado para usar imediatamente no carrinho ou checkout:
                 </p>
 
                 <div className="christmas-win-coupon-row">
                   <div className="christmas-win-code">
-                    <Gift size={18} color="#DC2626" />
+                    <Gift size={15} color="#DC2626" />
                     <span>{WINNING_COUPON_CODE}</span>
                   </div>
                   <button
@@ -324,28 +324,26 @@ export default function ChristmasPrizeWheel() {
                     className="christmas-win-copy-btn"
                     onClick={handleCopyCoupon}
                   >
-                    {copied ? <Check size={15} /> : <Copy size={15} />}
-                    {copied ? 'Copiado!' : 'Copiar'}
+                    {copied ? <Check size={13} /> : <Copy size={13} />}
+                    {copied ? 'Copiado' : 'Copiar'}
                   </button>
                 </div>
 
                 <div className="christmas-win-actions">
                   <button
                     type="button"
-                    className="nav-btn nav-btn-christmas"
-                    style={{ flex: 1, justifyContent: 'center', height: '42px', fontWeight: 800 }}
+                    className="nav-btn nav-btn-christmas christmas-win-primary-btn"
                     onClick={handleApplyAndShop}
                   >
-                    <ShoppingBag size={16} />
-                    {cart.length > 0 ? 'Usar Cupão no Carrinho' : 'Aplicar e Escolher Produtos'}
+                    <ShoppingBag size={14} />
+                    {cart.length > 0 ? 'Usar no Carrinho (-5%)' : 'Usar Cupão nas Compras'}
                   </button>
                   <button
                     type="button"
-                    className="nav-btn"
-                    style={{ height: '42px', fontWeight: 700 }}
+                    className="christmas-win-retry-btn"
                     onClick={handleSpin}
                   >
-                    🔄 Girar Novamente
+                    🔄 Girar de novo
                   </button>
                 </div>
               </div>
@@ -357,10 +355,10 @@ export default function ChristmasPrizeWheel() {
                   onClick={handleSpin}
                   disabled={isSpinning}
                 >
-                  {isSpinning ? '🎄 A girar a Roda de Natal...' : '🎡 GIRAR A RODA AGORA!'}
+                  {isSpinning ? '🎄 A girar...' : '🎡 GIRAR A RODA AGORA'}
                 </button>
                 <div className="christmas-wheel-hint">
-                  ✨ Prémios instantâneos válidos para compras no carrinho e checkout da AQUI TEM Angola.
+                  ✨ Desconto imediato válido no carrinho e checkout.
                 </div>
               </div>
             )}
