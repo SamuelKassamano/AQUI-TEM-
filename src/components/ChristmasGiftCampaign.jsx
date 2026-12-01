@@ -1,12 +1,12 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Gift, Plus, CheckCircle, Sparkles, ShoppingBag, ArrowRight } from 'lucide-react';
+import { Gift, Plus, CheckCircle, Sparkles, ShoppingBag, ArrowRight, ChevronDown, ChevronUp } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { useLanguage } from '../context/LanguageContext';
 import { getTranslatedProduct } from '../utils/productTranslations';
 import { createSlug } from '../utils/slug';
 
-// Produtos selecionados para a vitrine "Especial de Natal — Compre 3+ Leve 1 Grátis"
+// Produtos selecionados para a fileira automática "Especial de Natal — Compre 3+ Leve 1 Grátis"
 const CURATED_CAMPAIGN_PATTERNS = [
   'spacebuds neo',
   'toast 10',
@@ -18,7 +18,7 @@ const CURATED_CAMPAIGN_PATTERNS = [
   'smartkettle'
 ];
 
-export default function ChristmasGiftCampaign({ compact = false }) {
+export default function ChristmasGiftCampaign() {
   const { lang } = useLanguage();
   const {
     activeProducts,
@@ -36,7 +36,9 @@ export default function ChristmasGiftCampaign({ compact = false }) {
     setIsPrizeWheelOpen
   } = useStore();
 
-  // Selecionar 8 produtos reais em estoque com boa variedade (estilo vitrine Oraimo)
+  const [showAllGifts, setShowAllGifts] = useState(false);
+
+  // Selecionar 8 produtos reais em estoque para rodar na fileira automática
   const campaignProducts = useMemo(() => {
     const inStock = activeProducts.filter(p => Number(p.stock) > 0);
     const picked = [];
@@ -50,7 +52,6 @@ export default function ChristmasGiftCampaign({ compact = false }) {
       if (match) picked.push(match);
     }
 
-    // Completar até 8 produtos se algum estiver esgotado/desactivado no admin
     if (picked.length < 8) {
       for (const p of inStock) {
         if (!picked.some(item => String(item.id) === String(p.id))) {
@@ -60,183 +61,190 @@ export default function ChristmasGiftCampaign({ compact = false }) {
       }
     }
 
-    return picked.slice(0, compact ? 4 : 8).map(p => getTranslatedProduct(p, lang));
-  }, [activeProducts, compact, lang]);
+    return picked.slice(0, 8).map(p => getTranslatedProduct(p, lang));
+  }, [activeProducts, lang]);
 
+  // Mostrar apenas 3 brindes inicialmente (os restantes ficam guardados em "Ver mais")
+  const visibleGifts = useMemo(() => {
+    if (showAllGifts) return eligibleFreeGifts;
+    return eligibleFreeGifts.slice(0, 3);
+  }, [eligibleFreeGifts, showAllGifts]);
+
+  const hiddenGiftsCount = Math.max(0, eligibleFreeGifts.length - 3);
   const progressPercent = Math.min(100, Math.round((cartTotalQuantity / freeGiftMinQty) * 100));
 
   if (campaignProducts.length === 0) return null;
 
+  // Duplicar a lista para loop contínuo e suave da direita para a esquerda sem cliques
+  const scrollingItems = [...campaignProducts, ...campaignProducts];
+
   return (
     <section className="christmas-gift-campaign-section" id="campanha-natal">
       <div className="christmas-gift-campaign-card">
-        {/* Partículas decorativas */}
-        <span className="cg-sparkle s1" aria-hidden="true">✦</span>
-        <span className="cg-sparkle s2" aria-hidden="true">❄</span>
-        <span className="cg-sparkle s3" aria-hidden="true">★</span>
-        <span className="cg-sparkle s4" aria-hidden="true">✦</span>
-
-        {/* Selo Canto Superior Direito estilo flyer promocional */}
-        <div className="cg-corner-seal" aria-hidden="true">
-          <span>NATAL</span>
-          <strong>2026</strong>
-          <small>AQUI TEM</small>
-        </div>
-
-        {/* Cabeçalho da Campanha */}
-        <div className="cg-header">
-          <div className="cg-date-pill">
-            🎄 ESPECIAL DE NATAL AQUI TEM • ESTOQUE LIMITADO
+        {/* Cabeçalho Fino e Ajustado */}
+        <div className="cg-header-slim">
+          <div className="cg-header-left">
+            <span className="cg-date-pill">🎄 ESPECIAL DE NATAL AQUI TEM • ESTOQUE LIMITADO</span>
+            <h2 className="cg-main-title">
+              Compre <span>3+ Produtos</span> e Leve{' '}
+              <span className="cg-gold-highlight">1 Presente Grátis!</span>
+            </h2>
+            <p className="cg-subtitle">
+              Auto-aplicado no carrinho e checkout ao atingir <strong>{freeGiftMinQty}+ produtos</strong>.
+            </p>
           </div>
 
-          <h2 className="cg-main-title">
-            Compre <span>3+ Produtos</span> e Ganhe{' '}
-            <span className="cg-gold-highlight">1 Presente Grátis!</span>
-          </h2>
-
-          <p className="cg-subtitle">
-            Nenhum código necessário. Auto-aplicado no carrinho e no checkout assim que atingir <strong>{freeGiftMinQty} ou mais produtos</strong>!
-          </p>
+          <button
+            type="button"
+            className="cg-wheel-trigger-btn"
+            onClick={() => setIsPrizeWheelOpen(true)}
+          >
+            <Sparkles size={14} /> 🎡 Girar Roda de Natal
+          </button>
         </div>
 
-        {/* Barra de Progresso ao Vivo para Desbloquear o Brinde */}
+        {/* Barra de Progresso Compacta */}
         <div className={`cg-progress-box ${isFreeGiftUnlocked ? 'unlocked' : ''}`}>
           <div className="cg-progress-top">
             <div className="cg-progress-status">
               {isFreeGiftUnlocked ? (
                 <>
-                  <CheckCircle size={18} color="#4ADE80" />
+                  <CheckCircle size={15} color="#4ADE80" style={{ flexShrink: 0 }} />
                   <span>
-                    🎉 <strong>PARABÉNS!</strong> Presente Grátis desbloqueado ({cartTotalQuantity} produtos no carrinho)!
+                    🎉 <strong>Presente Grátis desbloqueado!</strong> ({cartTotalQuantity} artigos)
                   </span>
                 </>
               ) : (
                 <>
-                  <Gift size={18} color="#FDE047" />
+                  <Gift size={15} color="#FDE047" style={{ flexShrink: 0 }} />
                   <span>
-                    Adicione mais <strong>{remainingForFreeGift} {remainingForFreeGift === 1 ? 'produto' : 'produtos'}</strong> ao carrinho para ganhar <strong>1 Presente Grátis</strong>!
+                    Faltam <strong>{remainingForFreeGift} {remainingForFreeGift === 1 ? 'produto' : 'produtos'}</strong> para ganhar <strong>1 Presente Grátis</strong>!
                   </span>
                 </>
               )}
             </div>
-
             <div className="cg-progress-count">
-              {Math.min(cartTotalQuantity, freeGiftMinQty)} / {freeGiftMinQty}
+              {Math.min(cartTotalQuantity, freeGiftMinQty)}/{freeGiftMinQty}
             </div>
           </div>
 
           <div className="cg-progress-track">
-            <div
-              className="cg-progress-fill"
-              style={{ width: `${progressPercent}%` }}
-            />
+            <div className="cg-progress-fill" style={{ width: `${progressPercent}%` }} />
           </div>
 
           {isFreeGiftUnlocked && selectedFreeGift && (
             <div className="cg-unlocked-preview">
-              <span>🎁 Brinde incluído no seu carrinho: <strong>{selectedFreeGift.name}</strong> (0 Kz)</span>
+              <span className="cg-unlocked-text">🎁 Brinde activo: <strong>{selectedFreeGift.name}</strong> (0 Kz)</span>
               <button
                 type="button"
                 className="cg-view-cart-btn"
                 onClick={() => setIsCartOpen(true)}
               >
-                <ShoppingBag size={14} /> Ver no Carrinho
+                <ShoppingBag size={12} /> Ver Carrinho
               </button>
             </div>
           )}
         </div>
 
-        {/* Grade de Produtos Selecionados com Caixa de Presente Grátis (estilo Oraimo) */}
-        <div className="cg-products-grid">
-          {campaignProducts.map((product, idx) => {
-            const price = getEffectivePrice(product);
-            const slug = product.slug || createSlug(product.name);
-            const pairedGift = eligibleFreeGifts[idx % Math.max(1, eligibleFreeGifts.length)] || selectedFreeGift;
+        {/* Fileira Única com Troca Automática Contínua pela Direita (sem setas/cliques) */}
+        <div className="cg-marquee-viewport" aria-label="Produtos em destaque de Natal">
+          <div className="cg-marquee-track">
+            {scrollingItems.map((product, idx) => {
+              const price = getEffectivePrice(product);
+              const slug = product.slug || createSlug(product.name);
+              const pairedGift =
+                eligibleFreeGifts[idx % Math.max(1, eligibleFreeGifts.length)] || selectedFreeGift;
 
-            return (
-              <div key={product.id} className="cg-offer-card">
-                <div className="cg-offer-visuals">
-                  {/* Produto Principal */}
-                  <Link
-                    to={`/produto/${slug}`}
-                    className="cg-main-prod-img-wrap"
-                    title={product.name}
-                  >
-                    <img
-                      src={product.image_url || product.image || '/logo.jpg'}
-                      alt={product.name}
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = product.fallbackImage || '/logo.jpg';
-                      }}
-                    />
-                  </Link>
-
-                  {/* Símbolo + */}
-                  <span className="cg-plus-badge" aria-hidden="true">+</span>
-
-                  {/* Caixa Dourada de Presente Grátis (estilo imagem de referência) */}
-                  <div
-                    className="cg-free-gift-box"
-                    title={pairedGift ? `Brinde elegível: ${pairedGift.name}` : 'Presente Grátis de Natal'}
-                  >
-                    <div className="cg-gift-bow" aria-hidden="true">🎀</div>
-                    {pairedGift ? (
+              return (
+                <div key={`${product.id}-${idx}`} className="cg-offer-card cg-marquee-card">
+                  <div className="cg-offer-visuals">
+                    <Link
+                      to={`/produto/${slug}`}
+                      className="cg-main-prod-img-wrap"
+                      title={product.name}
+                    >
                       <img
-                        src={pairedGift.image_url || pairedGift.image || '/logo.jpg'}
-                        alt={pairedGift.name}
-                        className="cg-gift-mini-img"
+                        src={product.image_url || product.image || '/logo.jpg'}
+                        alt={product.name}
+                        loading="lazy"
                         onError={(e) => {
                           e.currentTarget.onerror = null;
-                          e.currentTarget.src = '/logo.jpg';
+                          e.currentTarget.src = product.fallbackImage || '/logo.jpg';
                         }}
                       />
-                    ) : (
-                      <Gift size={26} color="#D97706" />
-                    )}
-                    <span className="cg-free-tag">GRÁTIS</span>
+                    </Link>
+
+                    <span className="cg-plus-badge" aria-hidden="true">+</span>
+
+                    <div
+                      className="cg-free-gift-box"
+                      title={pairedGift ? `Brinde: ${pairedGift.name}` : 'Presente Grátis'}
+                    >
+                      <div className="cg-gift-bow" aria-hidden="true">🎀</div>
+                      {pairedGift ? (
+                        <img
+                          src={pairedGift.image_url || pairedGift.image || '/logo.jpg'}
+                          alt={pairedGift.name}
+                          className="cg-gift-mini-img"
+                          loading="lazy"
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = '/logo.jpg';
+                          }}
+                        />
+                      ) : (
+                        <Gift size={20} color="#D97706" />
+                      )}
+                      <span className="cg-free-tag">GRÁTIS</span>
+                    </div>
                   </div>
+
+                  <Link to={`/produto/${slug}`} className="cg-offer-name">
+                    {product.name}
+                  </Link>
+
+                  <div className="cg-offer-price-row">
+                    <span className="cg-offer-price">{formatPriceKz(price, lang)}</span>
+                    <span className="cg-offer-rule-chip">3+1 🎁</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="cg-offer-add-btn"
+                    onClick={() => addToCart(product)}
+                  >
+                    <Plus size={13} /> Adicionar
+                  </button>
                 </div>
-
-                <Link to={`/produto/${slug}`} className="cg-offer-name">
-                  {product.name}
-                </Link>
-
-                <div className="cg-offer-price-row">
-                  <span className="cg-offer-price">
-                    {formatPriceKz(price, lang)}
-                  </span>
-                  <span className="cg-offer-rule-chip">3+1 🎁</span>
-                </div>
-
-                <button
-                  type="button"
-                  className="cg-offer-add-btn"
-                  onClick={() => addToCart(product)}
-                >
-                  <Plus size={15} /> Adicionar ao Carrinho
-                </button>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
 
-        {/* Selector do Presente Grátis de Natal */}
+        {/* Selector Compacto de Brindes (2-3 visíveis + Ver mais produtos) */}
         {eligibleFreeGifts.length > 0 && (
           <div className="cg-gift-selector-panel">
-            <div className="cg-gift-selector-header">
-              <div>
-                <div className="cg-gift-selector-title">
-                  🎁 Escolha o seu Presente Grátis (Válido para compras de 3+ produtos)
-                </div>
-                <div className="cg-gift-selector-sub">
-                  Clique no brinde que prefere receber gratuitamente junto com a sua encomenda de Natal:
-                </div>
+            <div className="cg-gift-selector-top">
+              <div className="cg-gift-selector-title">
+                🎁 Escolha o seu Presente Grátis <small>(compras 3+)</small>
               </div>
+              {hiddenGiftsCount > 0 && (
+                <button
+                  type="button"
+                  className="cg-gift-toggle-btn"
+                  onClick={() => setShowAllGifts(prev => !prev)}
+                >
+                  {showAllGifts ? (
+                    <>Ver menos <ChevronUp size={13} /></>
+                  ) : (
+                    <>Ver mais produtos (+{hiddenGiftsCount}) <ChevronDown size={13} /></>
+                  )}
+                </button>
+              )}
             </div>
 
             <div className="cg-gift-options-grid">
-              {eligibleFreeGifts.map((gift) => {
+              {visibleGifts.map((gift) => {
                 const isSelected = selectedFreeGift && String(selectedFreeGift.id) === String(gift.id);
                 return (
                   <button
@@ -267,24 +275,14 @@ export default function ChristmasGiftCampaign({ compact = false }) {
           </div>
         )}
 
-        {/* Rodapé da Campanha com CTA da Roda da Sorte */}
+        {/* Rodapé Fino */}
         <div className="cg-footer-row">
           <span className="cg-footer-note">
-            * Estoque limitado de brindes natalícios, disponível por ordem de chegada.
+            * Estoque limitado de brindes natalícios, por ordem de chegada.
           </span>
-
-          <div className="cg-footer-actions">
-            <button
-              type="button"
-              className="cg-wheel-trigger-btn"
-              onClick={() => setIsPrizeWheelOpen(true)}
-            >
-              <Sparkles size={15} /> 🎡 Girar Roda de Natal (Ganhe Cupão)
-            </button>
-            <a href="#catalogo" className="cg-catalog-btn">
-              Ver Todos os Produtos <ArrowRight size={15} />
-            </a>
-          </div>
+          <a href="#catalogo" className="cg-catalog-btn">
+            Ver Catálogo Completo <ArrowRight size={13} />
+          </a>
         </div>
       </div>
     </section>

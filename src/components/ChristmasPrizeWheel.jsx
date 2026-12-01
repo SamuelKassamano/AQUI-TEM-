@@ -177,23 +177,7 @@ export default function ChristmasPrizeWheel() {
 
   return (
     <>
-      {/* Botão Flutuante da Roda de Natal (Canto Inferior Esquerdo) */}
-      <button
-        type="button"
-        className="christmas-wheel-fab"
-        onClick={() => setIsPrizeWheelOpen(true)}
-        aria-label="Abrir Roda da Sorte de Natal"
-        title="Gire a Roda de Natal e ganhe prémios!"
-      >
-        <span className="christmas-wheel-fab-icon" aria-hidden="true">🎡</span>
-        <span className="christmas-wheel-fab-text">
-          <strong>Roda de Natal</strong>
-          <small>{appliedCouponCode === WINNING_COUPON_CODE ? 'NATAL5 Activo ✓' : 'Gire & Ganhe!'}</small>
-        </span>
-        <span className="christmas-wheel-fab-badge">🎁</span>
-      </button>
-
-      {/* Modal da Roda de Premiação de Natal */}
+      {/* Modal da Roda de Premiação de Natal (aberto pelos botões da página inicial / carrinho) */}
       {isPrizeWheelOpen && (
         <div
           className="modal-overlay christmas-wheel-overlay"

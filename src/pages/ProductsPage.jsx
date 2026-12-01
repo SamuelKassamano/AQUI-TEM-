@@ -14,7 +14,6 @@ import {
 import Layout from '../components/Layout';
 import ProductCard from '../components/ProductCard';
 import ProductQuickViewModal from '../components/ProductQuickViewModal';
-import ChristmasGiftCampaign from '../components/ChristmasGiftCampaign';
 import { CATEGORIES } from '../../data/products';
 import { useLanguage } from '../context/LanguageContext';
 import { useStore } from '../context/StoreContext';
@@ -183,11 +182,6 @@ export default function ProductsPage() {
             </div>
           </div>
           <span className="christmas-catalog-tag">✨ 10% OFF a pronto pagamento</span>
-        </div>
-
-        {/* Vitrine Compacta: Compre 3+ Leve 1 Presente Grátis */}
-        <div style={{ marginBottom: '26px' }}>
-          <ChristmasGiftCampaign compact={true} />
         </div>
         {/* Filters and Controls */}
         <div

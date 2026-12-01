@@ -550,15 +550,15 @@ export default function App() {
                   🎡 Roda de Natal
                 </button>
                 <a href="#campanha-natal" className="nav-btn nav-btn-christmas hero-christmas-cta">
-                  🎁 Compre 3+ Leve 1 Grátis <ArrowRight size={15} />
+                  🎁 3+1 Grátis <ArrowRight size={14} />
                 </a>
                 <a
                   href="https://wa.me/244950752933?text=Ol%C3%A1%20Aqui%20Tem!%20Vi%20o%20especial%20de%20Natal%20e%20quero%20saber%20mais%20sobre%20os%20presentes%20e%20promo%C3%A7%C3%B5es."
                   target="_blank"
                   rel="noreferrer"
-                  className="nav-btn hero-cta-whatsapp hero-christmas-cta"
+                  className="nav-btn hero-cta-whatsapp hero-christmas-cta hero-christmas-wa-cta"
                 >
-                  <MessageCircle size={15} /> {t('chatWhatsapp')}
+                  <MessageCircle size={14} /> WhatsApp
                 </a>
               </div>
             </div>
