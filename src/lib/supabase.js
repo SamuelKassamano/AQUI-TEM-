@@ -788,7 +788,7 @@ export async function uploadProductImageToSupabase(file, slugPrefix = 'produto')
  * Armazena estritamente no bucket PRIVADO 'payment-receipts' com URL assinado temporário.
  * NUNCA utiliza URLs públicos para dados financeiros ou comprovativos bancários.
  */
-export async function uploadReceiptDocument(file, orderId = 'encomenda', receiptToken = null) {
+export async function uploadReceiptDocument(file, orderId = 'encomenda', receiptToken = null, orderMeta = null) {
   if (!file) throw new Error('Nenhum ficheiro fornecido.');
 
   // Limite máximo de segurança: 10 MB
@@ -796,27 +796,83 @@ export async function uploadReceiptDocument(file, orderId = 'encomenda', receipt
     throw new Error('O ficheiro excede o tamanho máximo permitido de 10 MB.');
   }
 
-  // Identificação robusta de tipo (suporta PDF e imagens em qualquer SO/browser)
+  // Identificação robusta de tipo (suporta PDF e imagens em qualquer SO/browser/telemóvel)
   const rawExt = file.name ? file.name.split('.').pop() : '';
   const ext = (rawExt || '').toLowerCase().replace(/[^a-z0-9]/g, '') || '';
   const fileTypeLower = (file.type || '').toLowerCase();
   const isPdf = ext === 'pdf' || fileTypeLower.includes('pdf');
-  const isImage = ['jpg', 'jpeg', 'png', 'webp'].includes(ext) || fileTypeLower.startsWith('image/');
+  const isImage = ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'].includes(ext) || fileTypeLower.startsWith('image/');
 
   if (!isPdf && !isImage) {
-    throw new Error('Tipo de ficheiro não suportado. Envie apenas imagens (JPG, PNG) ou documento PDF.');
+    throw new Error('Tipo de ficheiro não suportado. Envie apenas documentos PDF ou imagens (JPG, PNG, WEBP).');
   }
 
-  const finalExt = isPdf ? 'pdf' : (ext || 'jpg');
+  const finalExt = isPdf ? 'pdf' : (['jpg', 'jpeg', 'png', 'webp'].includes(ext) ? ext : 'jpg');
   const cleanOrderId = (orderId || 'comprovativo').replace(/[^a-zA-Z0-9_-]/g, '');
   const uniqueSuffix = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const filePath = `${cleanOrderId}/${cleanOrderId}-${uniqueSuffix}.${finalExt}`;
   const contentType = isPdf ? 'application/pdf' : (file.type || 'image/jpeg');
 
+  // Helper para converter File -> Base64
+  const fileToBase64 = (blob) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Falha ao ler o ficheiro selecionado.'));
+    reader.readAsDataURL(blob);
+  });
+
+  // CAMADA 1 (PRINCIPAL — À PROVA DE ERROS RLS): Upload seguro via Edge Function 'receipt-access'
+  if (isSupabaseConfigured && SUPABASE_URL) {
+    try {
+      const fileBase64 = await fileToBase64(file);
+      const endpoint = `${SUPABASE_URL}/functions/v1/receipt-access`;
+      const resp = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_PUBLISHABLE_KEY
+        },
+        body: JSON.stringify({
+          action: 'upload-receipt',
+          orderCode: cleanOrderId,
+          receiptToken,
+          fileName: file.name || `${cleanOrderId}.${finalExt}`,
+          contentType,
+          fileBase64,
+          customerName: orderMeta?.customerName || '',
+          customerPhone: orderMeta?.customerPhone || '',
+          customerEmail: orderMeta?.customerEmail || '',
+          customerCity: orderMeta?.customerCity || 'Luanda',
+          customerAddress: orderMeta?.customerAddress || '',
+          productName: orderMeta?.productName || '',
+          totalValue: orderMeta?.totalValue || 0
+        })
+      });
+
+      const data = await resp.json().catch(() => ({}));
+      if (resp.ok && data?.success && data?.storagePath) {
+        return {
+          url: data.signedUrl || null,
+          downloadUrl: data.downloadUrl || data.signedUrl || null,
+          storagePath: data.storagePath,
+          fileName: data.fileName || file.name,
+          fileSize: file.size,
+          fileType: contentType,
+          isPdf,
+          isPrivate: true,
+          source: 'storage-private-backend'
+        };
+      }
+      console.warn('Aviso no upload via Edge Function receipt-access, tentando fallback:', data?.message || resp.status);
+    } catch (edgeErr) {
+      console.warn('Aviso na camada 1 de upload de comprovativo:', edgeErr?.message || edgeErr);
+    }
+  }
+
   let signedUrl = null;
   let storedPath = null;
 
-  // Upload estrito para o bucket PRIVADO 'payment-receipts'
+  // CAMADA 2 (FALLBACK): Upload directo ao bucket privado 'payment-receipts'
   if (isSupabaseConfigured && supabase) {
     try {
       const { data: uploadData, error: uploadError } = await supabase.storage
@@ -829,13 +885,12 @@ export async function uploadReceiptDocument(file, orderId = 'encomenda', receipt
 
       if (uploadError) {
         console.error('Erro de upload em payment-receipts:', uploadError);
-        throw new Error(`Erro ao armazenar documento: ${uploadError.message}`);
+        throw new Error(`Não foi possível enviar o comprovativo (${uploadError.message}). Tente novamente ou envie pelo WhatsApp 950752933.`);
       }
 
       if (uploadData?.path) {
         storedPath = uploadData.path;
 
-        // Registo atómico no backend via Edge Function receipt-access
         if (supabase?.functions) {
           try {
             const { data: regData } = await supabase.functions.invoke('receipt-access', {
@@ -849,23 +904,10 @@ export async function uploadReceiptDocument(file, orderId = 'encomenda', receipt
 
             if (regData?.signedUrl) {
               signedUrl = regData.signedUrl;
-            } else if (regData?.success) {
-              const { data: signData } = await supabase.functions.invoke('receipt-access', {
-                body: {
-                  action: 'get-signed-url',
-                  orderCode: cleanOrderId,
-                  storagePath: storedPath,
-                  expiresIn: 3600
-                }
-              });
-              if (signData?.signedUrl) {
-                signedUrl = signData.signedUrl;
-              }
             }
           } catch (_e) { }
         }
 
-        // Fallback temporário para createSignedUrl se backend Edge Function indisponível
         if (!signedUrl) {
           const { data: signedData } = await supabase.storage
             .from('payment-receipts')
@@ -887,7 +929,8 @@ export async function uploadReceiptDocument(file, orderId = 'encomenda', receipt
     storagePath: storedPath || null,
     fileName: file.name,
     fileSize: file.size,
-    fileType: file.type,
+    fileType: contentType,
+    isPdf,
     isPrivate: true,
     source: storedPath ? 'storage-private' : 'local-pending'
   };

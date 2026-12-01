@@ -87,7 +87,8 @@ export default function StoreDrawers() {
     municipality: savedProfile.municipality || 'Luanda',
     address: savedProfile.address || '',
     paymentMethod: 'Transferência Bancária',
-    notes: ''
+    notes: '',
+    whatsappConsent: false
   });
 
   const [createdOrderModal, setCreatedOrderModal] = useState(null);
@@ -196,7 +197,8 @@ export default function StoreDrawers() {
           province: checkoutForm.province,
           municipality: checkoutForm.municipality,
           address: checkoutForm.address.trim(),
-          city: `${checkoutForm.province} — ${checkoutForm.municipality}`
+          city: `${checkoutForm.province} — ${checkoutForm.municipality}`,
+          whatsappConsent: Boolean(checkoutForm.whatsappConsent)
         },
         items: finalItemsForOrder,
         subtotal: itemsSubtotal,
@@ -207,7 +209,7 @@ export default function StoreDrawers() {
         },
         paymentMethod: checkoutForm.paymentMethod,
         notes: combinedNotes,
-        receiptFile: receiptFileModal || null
+        receiptFile: null
       });
 
       if (orderRecord?.receiptAttached) {
@@ -241,10 +243,23 @@ export default function StoreDrawers() {
 
     setUploadingReceiptModal(true);
     try {
+      const productSummary = Array.isArray(createdOrderModal.items) && createdOrderModal.items.length > 0
+        ? createdOrderModal.items.map(i => `${i.quantity || 1}x ${i.name}`).join(', ')
+        : 'Encomenda AQUI TEM';
+
       const uploadRes = await uploadReceiptDocument(
         fileToUpload,
         createdOrderModal.id,
-        createdOrderModal.receiptToken
+        createdOrderModal.receiptToken,
+        {
+          customerName: createdOrderModal.customer?.name || checkoutForm.name.trim(),
+          customerPhone: createdOrderModal.customer?.phone || checkoutForm.phone.trim(),
+          customerEmail: createdOrderModal.customer?.email || checkoutForm.email.trim(),
+          customerCity: createdOrderModal.customer?.city || `${checkoutForm.province} — ${checkoutForm.municipality}`,
+          customerAddress: createdOrderModal.customer?.address || checkoutForm.address.trim(),
+          productName: productSummary,
+          totalValue: Number(createdOrderModal.total || grandTotal)
+        }
       );
 
       const updated = attachPaymentReceipt(createdOrderModal.id, {
@@ -280,7 +295,7 @@ export default function StoreDrawers() {
             padding: '12px 20px',
             borderRadius: '12px',
             boxShadow: '0 10px 25px rgba(243, 112, 33, 0.4)',
-            zIndex: 2500,
+            zIndex: 9999,
             display: 'flex',
             alignItems: 'center',
             gap: '10px',
@@ -295,7 +310,7 @@ export default function StoreDrawers() {
 
       {/* Favorites / Wishlist Modal */}
       {isWishlistOpen && (
-        <div className="modal-overlay" onClick={() => setIsWishlistOpen(false)} style={{ zIndex: 1300 }}>
+        <div className="modal-overlay" onClick={() => setIsWishlistOpen(false)} style={{ zIndex: 9995 }}>
           <div
             className="modal-content"
             style={{ maxWidth: '640px', width: '95%', maxHeight: '88vh', overflowY: 'auto', padding: '24px' }}
@@ -666,7 +681,7 @@ export default function StoreDrawers() {
             setDirectCheckoutItem(null);
             setCreatedOrderModal(null);
           }}
-          style={{ zIndex: 1400 }}
+          style={{ zIndex: 9996 }}
         >
           <div
             className="modal-content"
@@ -791,7 +806,7 @@ export default function StoreDrawers() {
                     <div>
                       <input
                         type="file"
-                        accept="image/jpeg,image/png,image/webp,application/pdf"
+                        accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,image/*"
                         onChange={e => {
                           const f = e.target.files?.[0];
                           if (f) {
@@ -966,27 +981,24 @@ export default function StoreDrawers() {
                     </select>
                   </div>
 
-                  {/* Coordenadas e Anexo do Comprovativo na hora da compra */}
-                  <div style={{ background: 'rgba(255, 101, 0, 0.04)', padding: '12px 14px', borderRadius: '10px', border: '1px solid rgba(255, 101, 0, 0.2)', marginBottom: '14px' }}>
-                    <div style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--primary-orange)', marginBottom: '6px' }}>
-                      PAGAMENTO: 931396515 (Express) • BFA: AO06.0006.0000.9803.5265.3011.9
-                    </div>
-                    <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '4px' }}>
-                      Anexar Comprovativo (PDF / Foto) — Opcional na hora da compra:
-                    </label>
-                    {receiptFileModal ? (
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-card)', padding: '6px 10px', borderRadius: '6px', fontSize: '0.76rem', border: '1px solid #10B981' }}>
-                        <span style={{ fontWeight: 700, color: '#10B981' }}>✓ {receiptFileModal.name}</span>
-                        <button type="button" onClick={() => setReceiptFileModal(null)} style={{ border: 'none', background: 'none', color: '#DC2626', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700 }}>Remover</button>
-                      </div>
-                    ) : (
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,application/pdf"
-                        onChange={e => setReceiptFileModal(e.target.files?.[0] || null)}
-                        style={{ fontSize: '0.76rem', width: '100%' }}
-                      />
-                    )}
+                  {/* Consentimento WhatsApp no Modal */}
+                  <label
+                    className={`checkout-whatsapp-consent ${checkoutForm.whatsappConsent ? 'active' : ''}`}
+                    style={{ marginBottom: '12px' }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checkoutForm.whatsappConsent}
+                      onChange={e => setCheckoutForm({ ...checkoutForm, whatsappConsent: e.target.checked })}
+                    />
+                    <span style={{ fontSize: '0.78rem', color: 'var(--text-main)', lineHeight: 1.35 }}>
+                      📲 <strong>Receber actualizações automáticas no WhatsApp</strong> (aprovação, despacho e entrega).
+                    </span>
+                  </label>
+
+                  <div className="checkout-payment-next-note" style={{ marginBottom: '14px' }}>
+                    <ShieldCheck size={15} color="#10B981" style={{ flexShrink: 0 }} />
+                    <span>As coordenadas bancárias e o envio do comprovativo (PDF ou foto) aparecem logo após confirmar a encomenda.</span>
                   </div>
 
                   {/* Resumo da Encomenda */}

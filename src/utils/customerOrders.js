@@ -2,7 +2,7 @@
  * Gestor de Encomendas, Área do Cliente, Rastreio e Recuperação de Carrinho — AQUI TEM Angola
  */
 
-import { supabase } from '../lib/supabase.js';
+import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, uploadReceiptDocument } from '../lib/supabase.js';
 import {
   syncBrevoContact,
   sendBrevoTransactionalEmail,
@@ -178,7 +178,8 @@ export async function createAndSaveOrder({
       address: customer.address || '',
       city: customer.city || `${customer.province || 'Luanda'} — ${customer.municipality || 'Luanda'}`,
       notes: notes || '',
-      marketingConsent: Boolean(customer.marketingConsent)
+      marketingConsent: Boolean(customer.marketingConsent),
+      whatsappConsent: Boolean(customer.whatsappConsent)
     },
     items: items.map(item => ({
       id: item.id,
@@ -248,7 +249,7 @@ export async function createAndSaveOrder({
         whatsapp_opt_out: false,
         whatsapp_opt_in_at: customer.whatsappConsent ? now : null,
         whatsapp_consent_source: 'checkout_checkbox',
-        notes: `Código: ${orderId} | Email: ${customer.email} | Telefone: ${customer.phone} | Província: ${customer.province || 'Luanda'} | Município: ${customer.municipality || 'Luanda'} | Frete: ${deliveryFee} Kz | Pagamento: ${paymentMethod}${hasReceiptOnPurchase ? ` | Comprovativo: ${uploadRes.fileName}` : ''}${notes ? ` | Obs: ${notes}` : ''}`,
+        notes: `Código: ${orderId} | Email: ${customer.email} | Telefone: ${customer.phone} | Província: ${customer.province || 'Luanda'} | Município: ${customer.municipality || 'Luanda'} | Frete: ${deliveryFee} Kz | Pagamento: ${paymentMethod}${customer.whatsappConsent ? ' | WhatsApp: Sim' : ''}${hasReceiptOnPurchase ? ` | Comprovativo: ${uploadRes.fileName}` : ''}${notes ? ` | Obs: ${notes}` : ''}`,
         history: [
           {
             date: now,
@@ -263,12 +264,34 @@ export async function createAndSaveOrder({
         ]
       };
 
-      const { error: crmErr } = await supabase.from('crm_leads').insert([orderPayload]);
-      if (crmErr) {
-        try {
-          await supabase.from('leads').insert([orderPayload]);
-        } catch (_leadErr) { }
-        console.warn('Aviso ao gravar em crm_leads:', crmErr.message);
+      // Registo prioritário no backend via Edge Function 'receipt-access' (contorna RLS anónimo em crm_leads)
+      let savedViaBackend = false;
+      try {
+        const backendResp = await fetch(`${SUPABASE_URL}/functions/v1/receipt-access`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': SUPABASE_PUBLISHABLE_KEY
+          },
+          body: JSON.stringify({
+            action: 'create-order',
+            orderPayload
+          })
+        });
+        const backendJson = await backendResp.json().catch(() => ({}));
+        if (backendResp.ok && backendJson?.success) {
+          savedViaBackend = true;
+        }
+      } catch (_beErr) { }
+
+      if (!savedViaBackend) {
+        const { error: crmErr } = await supabase.from('crm_leads').insert([orderPayload]);
+        if (crmErr) {
+          try {
+            await supabase.from('leads').insert([orderPayload]);
+          } catch (_leadErr) { }
+          console.warn('Aviso ao gravar em crm_leads:', crmErr.message);
+        }
       }
     }
   } catch (err) {

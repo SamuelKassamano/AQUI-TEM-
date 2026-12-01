@@ -57,11 +57,13 @@ export default function ProductPage() {
 
   const [selectedGalleryImg, setSelectedGalleryImg] = useState(null);
   const [qty, setQty] = useState(1);
+  const [showFullDesc, setShowFullDesc] = useState(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     setSelectedGalleryImg(null);
     setQty(1);
+    setShowFullDesc(false);
   }, [slug]);
 
   useEffect(() => {
@@ -134,13 +136,13 @@ export default function ProductPage() {
     };
   }, [product, slug, lang, getEffectivePrice, formatPriceKz]);
 
-  // Related products (same category first, then others)
+  // Related products (same category first, then others — 3 visible side-by-side + horizontal swipe for more)
   const relatedProducts = useMemo(() => {
     if (!rawProduct) return [];
     const others = activeProducts.filter(p => String(p.id) !== String(rawProduct.id));
     const sameCat = others.filter(p => p.category === rawProduct.category);
     const diffCat = others.filter(p => p.category !== rawProduct.category);
-    return [...sameCat, ...diffCat].slice(0, 4).map(p => getTranslatedProduct(p, lang));
+    return [...sameCat, ...diffCat].slice(0, 9).map(p => getTranslatedProduct(p, lang));
   }, [activeProducts, rawProduct, lang]);
 
   if (!product) {
@@ -466,98 +468,107 @@ export default function ProductPage() {
             </div>
           </div>
 
-          {/* Description, Specs & Social Proof */}
-          <div className="modal-product-extra">
-            <div className="modal-desc-card">
-              <div className="modal-section-subtitle">
-                <Info size={16} color="var(--primary-orange)" />
-                <span>{t('description')} & {t('technicalSpecs')}</span>
+          {/* Description, Specs & Social Proof — Layout Compacto e Elegante */}
+          <div className="modal-product-extra product-extra-compact">
+            {/* Descrição Curta & Elegante */}
+            <div className="modal-desc-card product-desc-compact">
+              <div className="product-compact-header">
+                <div className="modal-section-subtitle" style={{ marginBottom: 0 }}>
+                  <Info size={15} color="var(--primary-orange)" />
+                  <span>{t('description')}</span>
+                </div>
+                {product.description && product.description.length > 140 && (
+                  <button
+                    type="button"
+                    className="product-desc-toggle-btn"
+                    onClick={() => setShowFullDesc(v => !v)}
+                  >
+                    {showFullDesc
+                      ? (lang === 'en' ? 'Show less ▲' : 'Ver menos ▲')
+                      : (lang === 'en' ? 'Read more ▼' : 'Ler mais ▼')}
+                  </button>
+                )}
               </div>
-              <div className="modal-desc-text" style={{ whiteSpace: 'pre-line', lineHeight: 1.7, fontSize: '0.96rem' }}>
+
+              <p className={`product-desc-body ${showFullDesc ? 'expanded' : 'clamped'}`}>
                 {product.description}
-              </div>
+              </p>
+
               {product.specs?.length > 0 && (
-                <div className="modal-specs-pills">
-                  {product.specs.map((spec, index) => (
-                    <span key={index} className="modal-spec-pill">
-                      <CheckCircle size={13} color="#10B981" /> {spec}
+                <div className="product-specs-compact">
+                  {(showFullDesc ? product.specs : product.specs.slice(0, 4)).map((spec, index) => (
+                    <span key={index} className="product-spec-chip">
+                      <CheckCircle size={11} color="#10B981" /> {spec}
                     </span>
                   ))}
+                  {!showFullDesc && product.specs.length > 4 && (
+                    <button
+                      type="button"
+                      className="product-spec-more-chip"
+                      onClick={() => setShowFullDesc(true)}
+                    >
+                      +{product.specs.length - 4}
+                    </button>
+                  )}
                 </div>
               )}
             </div>
 
-            <div className="modal-social-proof-box">
-              <div className="modal-sp-header">
+            {/* Provas Sociais — Compactas e bem ajustadas */}
+            <div className="modal-social-proof-box product-sp-compact">
+              <div className="product-compact-header" style={{ marginBottom: '10px' }}>
                 <div className="modal-section-subtitle" style={{ marginBottom: 0 }}>
-                  <Award size={16} color="var(--primary-orange)" />
-                  <span>{lang === 'en' ? 'Customer Reviews for this Product' : 'Provas Sociais deste Produto'}</span>
+                  <Award size={15} color="var(--primary-orange)" />
+                  <span>{lang === 'en' ? 'Customer Reviews' : 'Provas Sociais'}</span>
                 </div>
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                  <span className="modal-sp-rating-pill" style={{ background: 'rgba(16, 185, 129, 0.12)', color: '#10B981', border: '1px solid rgba(16, 185, 129, 0.25)', fontWeight: 800 }}>
-                    👍 {productReviews[0]?.satisfactionRate || (product.rating ? Math.round((product.rating / 5) * 100) : 98)}% {lang === 'en' ? 'Satisfaction' : 'Aprovação'}
+                <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <span className="product-sp-mini-pill green">
+                    👍 {productReviews[0]?.satisfactionRate || (product.rating ? Math.round((product.rating / 5) * 100) : 98)}%
                   </span>
-                  <span className="modal-sp-rating-pill">
-                    ★ {product.rating || 4.9} ({product.reviews_count ?? product.reviewsCount ?? 32} {t('reviews')})
+                  <span className="product-sp-mini-pill">
+                    ★ {product.rating || 4.9} ({product.reviews_count ?? product.reviewsCount ?? 32})
                   </span>
                 </div>
               </div>
 
-              <div className="product-reviews-grid">
+              <div className="product-reviews-compact-strip">
                 {productReviews.map(review => (
-                  <div key={review.id} className="testimonial-card">
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                        <img
-                          src={review.avatar}
-                          alt={review.name}
-                          referrerPolicy="no-referrer"
-                          className="testimonial-avatar"
-                        />
-                        <div style={{ minWidth: 0, flex: 1 }}>
-                          <div className="testimonial-author-name" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
-                            <span>{review.name}</span>
-                            {review.satisfactionRate && (
-                              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#10B981', background: 'rgba(16, 185, 129, 0.1)', padding: '2px 6px', borderRadius: '10px' }}>
-                                {review.satisfactionRate}% {lang === 'en' ? 'approved' : 'satisfeito'}
-                              </span>
-                            )}
-                          </div>
-                          <div className="testimonial-meta">
-                            <MapPin size={11} color="var(--primary-orange)" /> {review.location} • <span>{review.date}</span>
-                          </div>
+                  <div key={review.id} className="compact-review-card">
+                    <div className="compact-review-top">
+                      <img
+                        src={review.avatar}
+                        alt={review.name}
+                        referrerPolicy="no-referrer"
+                        className="compact-review-avatar"
+                      />
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div className="compact-review-name">
+                          <span>{review.name}</span>
+                          {review.verified && (
+                            <span className="compact-review-verified">
+                              <CheckCircle size={10} /> {t('verified')}
+                            </span>
+                          )}
+                        </div>
+                        <div className="compact-review-meta">
+                          <MapPin size={10} color="var(--primary-orange)" /> {review.location} • {review.date}
                         </div>
                       </div>
-
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                        <div style={{ display: 'flex', gap: '2px' }}>
-                          {[...Array(review.rating || 5)].map((_, idx) => (
-                            <Star key={idx} size={12} fill="#FFB800" color="#FFB800" />
-                          ))}
-                        </div>
-                        {review.verified && (
-                          <span className="testimonial-verified-badge" style={{ fontSize: '0.72rem' }}>
-                            <CheckCircle size={10} style={{ marginRight: '2px' }} /> {t('verified')}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="testimonial-product-tag" style={{ fontSize: '0.76rem', color: 'var(--primary-orange)', fontWeight: 700, marginBottom: '6px' }}>
-                        📦 {review.product || product.name}
-                      </div>
-
-                      <p className="testimonial-comment-text">
-                        "{review.comment}"
-                      </p>
                     </div>
 
-                    <div className="testimonial-footer-row">
-                      <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <ThumbsUp size={11} color="var(--primary-orange)" /> {review.likes || 25} {t('helpfulCount')}
-                      </span>
-                      <span style={{ color: '#25D366', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '3px' }}>
-                        <ShieldCheck size={11} /> {t('securePurchase')}
-                      </span>
+                    <div className="compact-review-stars">
+                      {[...Array(review.rating || 5)].map((_, idx) => (
+                        <Star key={idx} size={11} fill="#FFB800" color="#FFB800" />
+                      ))}
+                    </div>
+
+                    <p className="compact-review-comment">
+                      "{review.comment}"
+                    </p>
+
+                    <div className="compact-review-footer">
+                      <span><ThumbsUp size={10} color="var(--primary-orange)" /> {review.likes || 25}</span>
+                      <span style={{ color: '#16A34A', fontWeight: 700 }}><ShieldCheck size={10} /> {t('securePurchase')}</span>
                     </div>
                   </div>
                 ))}
@@ -566,27 +577,29 @@ export default function ProductPage() {
           </div>
         </section>
 
-        {/* Related Products Section */}
+        {/* Related Products Section — 3 lado a lado na mesma linha + deslizar para ver mais */}
         {relatedProducts.length > 0 && (
-          <section style={{ marginTop: '36px' }}>
-            <div className="section-header" style={{ marginBottom: '16px' }}>
-              <h2 className="section-title christmas-section-title" style={{ fontSize: '1.3rem' }}>
+          <section className="related-products-section">
+            <div className="related-section-bar">
+              <h2 className="section-title christmas-section-title" style={{ fontSize: '1.15rem', margin: 0 }}>
                 🎁 {t('relatedProducts')}
-                <span className="christmas-title-tag">🎄 Sugestões de Natal</span>
               </h2>
+              {relatedProducts.length > 3 && (
+                <span className="related-swipe-hint">
+                  {lang === 'en' ? 'Swipe for more →' : 'Deslize para ver mais →'}
+                </span>
+              )}
             </div>
 
-            <div className="products-grid">
+            <div className="related-products-slider">
               {relatedProducts.map(rel => {
                 const relPrice = getEffectivePrice(rel);
                 const relPrev = getPreviousPrice(rel);
                 const relSlug = rel.slug || createSlug(rel.name);
 
                 return (
-                  <div key={rel.id} className="product-card christmas-product-card">
-                    <span className="christmas-card-snowflake" aria-hidden="true">❄</span>
-                    {rel.badge && <span className="product-badge christmas-product-badge">🎁 {rel.badge}</span>}
-                    <Link to={`/produto/${relSlug}`} className="product-img-wrapper" style={{ display: 'flex' }}>
+                  <div key={rel.id} className="related-slide-card">
+                    <Link to={`/produto/${relSlug}`} className="related-slide-img-wrap">
                       <img
                         key={rel.image_url || rel.image}
                         src={rel.image_url || rel.image}
@@ -604,28 +617,25 @@ export default function ProductPage() {
                       />
                     </Link>
 
-                    <div className="product-body">
-                      <span className="product-category">{getTranslatedCategory(rel.category, lang)}</span>
-                      <Link
-                        to={`/produto/${relSlug}`}
-                        className="product-name"
-                        style={{ textDecoration: 'none', color: 'inherit' }}
-                      >
+                    <div className="related-slide-body">
+                      <Link to={`/produto/${relSlug}`} className="related-slide-name">
                         {rel.name}
                       </Link>
 
-                      <div className="product-price-box">
+                      <div className="related-slide-prices">
                         {relPrev && (
-                          <span className="old-price">{t('before')}: {formatPriceKz(relPrev, lang)}</span>
+                          <span className="related-slide-old">{formatPriceKz(relPrev, lang)}</span>
                         )}
-                        <div className="current-price">{t('now')}: {formatPriceKz(relPrice, lang)}</div>
+                        <div className="related-slide-current">{formatPriceKz(relPrice, lang)}</div>
                       </div>
 
-                      <div className="product-actions">
-                        <button className="btn-add-cart" onClick={() => addToCart(rel)}>
-                          <Plus size={16} /> {t('addToCart')}
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        className="related-slide-add-btn"
+                        onClick={() => addToCart(rel)}
+                      >
+                        <Plus size={12} /> <span>{lang === 'en' ? 'Add' : 'Adicionar'}</span>
+                      </button>
                     </div>
                   </div>
                 );

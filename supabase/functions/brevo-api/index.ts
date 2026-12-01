@@ -1065,6 +1065,7 @@ Deno.serve(async (req: Request) => {
 
         // PONTO DE SEGURANÇA 1: Proteger contra disparo arbitrário por visitantes anónimos
         const isAdmin = await verifyAdminAuth(req, supabaseUrl, supabaseAnonKey, supabaseServiceRoleKey);
+        let orderValidation: OrderValidationResult | null = null;
 
         // Bloqueio A: Se o template for de transição de estado da encomenda, validar se é admin ou titular da encomenda
         if (ADMIN_LIFECYCLE_TEMPLATES.includes(templateType)) {
@@ -1102,9 +1103,8 @@ Deno.serve(async (req: Request) => {
         }
 
         // Bloqueio B: Se o template for público (checkout ou comprovativo), validar legitimidade da encomenda
-        let orderValidation: OrderValidationResult | null = null;
-
-        if (PUBLIC_ORDER_TEMPLATES.includes(templateType)) {
+        // Quando invocado por backend autenticado (service_role / admin), permite envio imediato mesmo em pedidos recém-criados
+        if (PUBLIC_ORDER_TEMPLATES.includes(templateType) && !isAdmin) {
           const orderId = emailData.orderData?.id;
           if (!orderId || !orderId.trim()) {
             return new Response(JSON.stringify({

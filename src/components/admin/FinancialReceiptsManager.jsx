@@ -36,7 +36,7 @@ import {
 import { calculateEstimatedDeliveryDate } from '../../utils/angolaLocations';
 import { updateOrderStatus } from '../../utils/customerOrders';
 import { sendBrevoTransactionalEmail } from '../../lib/brevoService';
-import { notifyCompanyWhatsApp } from '../../lib/whatsappNotificationService';
+import { notifyCompanyWhatsApp, notifyCustomerWhatsApp } from '../../lib/whatsappNotificationService';
 import { supabase } from '../../lib/supabase';
 
 export default function FinancialReceiptsManager({
@@ -478,7 +478,7 @@ export default function FinancialReceiptsManager({
         showToast(`✓ Pagamento da encomenda #${lead.orderCode} aprovado com sucesso!`);
       }
 
-      // 5. Notificação WhatsApp para a Empresa (+244 950 752 933) com comprovativo PDF
+      // 5. Notificação WhatsApp para a Empresa (+244 950 752 933) com comprovativo PDF + Cliente (se consentiu)
       try {
         notifyCompanyWhatsApp({
           eventType: 'payment_confirmed',
@@ -498,6 +498,33 @@ export default function FinancialReceiptsManager({
           },
           deduplicationKey: `company-wa-approved-${lead.orderCode}`
         }).catch(waErr => console.warn('Aviso WhatsApp aprovação:', waErr));
+
+        // Disparo automático para o Cliente via WhatsApp (respeita consentimento e opt-out no backend)
+        const hasCustomerConsent = Boolean(
+          lead.whatsapp_consent ||
+          lead.whatsappConsent ||
+          (lead.notes || '').toLowerCase().includes('whatsapp: sim')
+        );
+        if (lead.phone && hasCustomerConsent) {
+          notifyCustomerWhatsApp({
+            eventType: 'payment_confirmed',
+            orderData: {
+              id: lead.orderCode,
+              total: lead.totalValue,
+              customerName: lead.name,
+              customerPhone: lead.phone,
+              customerEmail: customerEmail || lead.email,
+              province: lead.city,
+              address: lead.address,
+              trackingNumber: trackingCode,
+              estimatedDeliveryDate: calc.formattedDate,
+              paymentStatus: 'Encomenda Agendada (Pagamento Confirmado)'
+            },
+            customerConsent: true,
+            consentSource: 'admin_approval_trigger',
+            deduplicationKey: `customer-wa-approved-${lead.orderCode}-${String(lead.phone).replace(/\D/g, '')}`
+          }).catch(waCustErr => console.warn('Aviso WhatsApp cliente aprovação:', waCustErr));
+        }
       } catch (_waEx) {}
 
       setApprovingLead(null);
@@ -591,6 +618,55 @@ export default function FinancialReceiptsManager({
       } else {
         showToast(`✓ Estado da encomenda #${order.orderCode} alterado para "${targetStatus}"!`);
       }
+
+      // 4. Disparar notificação WhatsApp (Empresa + Cliente se autorizou actualizações)
+      if (templateType) {
+        try {
+          notifyCompanyWhatsApp({
+            eventType: templateType,
+            orderData: {
+              id: order.orderCode,
+              total: order.totalValue,
+              customerName: order.name,
+              customerPhone: order.phone,
+              customerEmail: customerEmail || order.email,
+              province: order.city || 'Luanda',
+              address: order.address,
+              trackingNumber: trackingCode,
+              estimatedDeliveryDate: calc.formattedDate,
+              paymentStatus: targetStatus
+            },
+            deduplicationKey: `company-wa-${templateType}-${order.orderCode}`
+          }).catch(() => {});
+
+          const hasCustomerConsent = Boolean(
+            order.whatsapp_consent ||
+            order.whatsappConsent ||
+            (order.notes || '').toLowerCase().includes('whatsapp: sim')
+          );
+          if (order.phone && hasCustomerConsent) {
+            notifyCustomerWhatsApp({
+              eventType: templateType,
+              orderData: {
+                id: order.orderCode,
+                total: order.totalValue,
+                customerName: order.name,
+                customerPhone: order.phone,
+                customerEmail: customerEmail || order.email,
+                province: order.city || 'Luanda',
+                address: order.address,
+                trackingNumber: trackingCode,
+                estimatedDeliveryDate: calc.formattedDate,
+                paymentStatus: targetStatus
+              },
+              customerConsent: true,
+              consentSource: 'admin_status_trigger',
+              deduplicationKey: `customer-wa-${templateType}-${order.orderCode}-${String(order.phone).replace(/\D/g, '')}`
+            }).catch(() => {});
+          }
+        } catch (_waStatusErr) {}
+      }
+
       if (refreshCRMData) await refreshCRMData();
     } catch (err) {
       showToast(`Erro ao alterar estado: ${err.message}`);
@@ -1468,14 +1544,13 @@ export default function FinancialReceiptsManager({
                         {signedUrl && (
                           <a
                             href={signedUrl}
-                            download={ord.fileName}
                             target="_blank"
                             rel="noreferrer"
                             className="nav-btn"
-                            style={{ padding: '6px 10px', fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px', background: 'var(--bg-body)', color: 'var(--text-main)', border: '1px solid var(--border-light)', textDecoration: 'none' }}
-                            title="Descarregar ficheiro original"
+                            style={{ padding: '6px 10px', fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px', background: ord.isPdf ? '#EF4444' : 'var(--bg-body)', color: ord.isPdf ? '#FFF' : 'var(--text-main)', border: ord.isPdf ? 'none' : '1px solid var(--border-light)', textDecoration: 'none', fontWeight: 700 }}
+                            title={ord.isPdf ? 'Abrir PDF no visualizador do telemóvel' : 'Descarregar ficheiro original'}
                           >
-                            <Download size={12} />
+                            {ord.isPdf ? <><ExternalLink size={12} /> PDF</> : <Download size={12} />}
                           </a>
                         )}
 
@@ -1759,15 +1834,23 @@ export default function FinancialReceiptsManager({
                       <div style={{ color: 'var(--text-muted)', fontSize: '0.78rem', marginTop: '4px' }}>
                         Documento Oficial em formato PDF • Guardado com Segurança no Supabase Storage
                       </div>
-                      <div style={{ marginTop: '14px' }}>
+                      <div style={{ marginTop: '14px', display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
                         <a
                           href={documentSignedUrl}
                           target="_blank"
                           rel="noreferrer"
                           className="nav-btn"
-                          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.84rem', textDecoration: 'none', background: '#EF4444', color: '#FFF', fontWeight: 800, padding: '8px 18px', borderRadius: '8px' }}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.84rem', textDecoration: 'none', background: '#EF4444', color: '#FFF', fontWeight: 800, padding: '9px 18px', borderRadius: '8px' }}
                         >
-                          <ExternalLink size={15} /> Abrir & Visualizar PDF Completo
+                          <ExternalLink size={15} /> 📱 Abrir no Visualizador de PDF
+                        </a>
+                        <a
+                          href={`${documentSignedUrl}${documentSignedUrl.includes('?') ? '&' : '?'}download=${encodeURIComponent(selectedReceiptLead.fileName || `Comprovativo-${selectedReceiptLead.orderCode}.pdf`)}`}
+                          download={selectedReceiptLead.fileName || `Comprovativo-${selectedReceiptLead.orderCode}.pdf`}
+                          className="nav-btn"
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.84rem', textDecoration: 'none', background: '#0284C7', color: '#FFF', fontWeight: 800, padding: '9px 18px', borderRadius: '8px' }}
+                        >
+                          <Download size={15} /> Descarregar PDF (App Telemóvel)
                         </a>
                       </div>
                     </div>

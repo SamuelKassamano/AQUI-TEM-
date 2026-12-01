@@ -228,6 +228,15 @@ export async function sendBrevoTransactionalEmail({
 }) {
   if (!to || !to.includes('@')) return { success: false, error: 'E-mail inválido.' };
 
+  const isOrderEmailTemplate = [
+    'order_confirmation',
+    'receipt_submitted',
+    'payment_confirmed',
+    'order_processing',
+    'order_shipped',
+    'order_delivered'
+  ].includes(templateType);
+
   const isLifecycleTemplate = [
     'payment_confirmed',
     'order_processing',
@@ -282,10 +291,10 @@ export async function sendBrevoTransactionalEmail({
   let isSuccess = false;
   let responseJson = null;
 
-  // CANAL 1 (Prioritário para ciclo de vida / aprovações / despacho / preparação):
-  // Dispara via Edge Function 'receipt-access' com ação 'send-order-email', que utiliza a chave
-  // de serviço (service_role) do backend no servidor Supabase, garantindo autenticação 100% fiável.
-  if (isLifecycleTemplate) {
+  // CANAL 1 (Prioritário para TODOS os e-mails de encomenda: compra, comprovativo, aprovação, preparação, despacho, entrega):
+  // Dispara via Edge Function 'receipt-access' com ação 'send-order-email', utilizando a chave
+  // de serviço (service_role) do backend no servidor Supabase, garantindo entrega 100% fiável.
+  if (isOrderEmailTemplate) {
     try {
       const receiptResp = await fetch(receiptAccessEndpoint, {
         method: 'POST',
@@ -300,12 +309,12 @@ export async function sendBrevoTransactionalEmail({
         signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined
       });
 
-      if (receiptResp.ok) {
-        const receiptData = await receiptResp.json().catch(() => ({}));
-        if (receiptData.success && receiptData.brevoResult) {
-          isSuccess = true;
-          responseJson = receiptData.brevoResult;
-        }
+      const receiptData = await receiptResp.json().catch(() => ({}));
+      if (receiptResp.ok && receiptData.success && receiptData.brevoResult) {
+        isSuccess = true;
+        responseJson = receiptData.brevoResult;
+      } else {
+        responseJson = receiptData?.brevoResult || receiptData;
       }
     } catch (receiptErr) {
       console.warn('Aviso: Falha ao enviar via canal receipt-access, tentando canal directo brevo-api:', receiptErr);

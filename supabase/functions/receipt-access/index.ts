@@ -364,13 +364,18 @@ Deno.serve(async (req: Request) => {
           } catch (_syncErr) { }
         }
 
-        // Gera signed URL (válido por 1 hora)
+        // Gera signed URL (válido por 1 hora) + URL de download directo para apps móveis de PDF
         let signedUrl = null;
+        let downloadUrl = null;
         try {
           const { data: signRes } = await adminClient.storage
             .from('payment-receipts')
             .createSignedUrl(file.path, 3600);
           if (signRes?.signedUrl) signedUrl = signRes.signedUrl;
+          const { data: dlRes } = await adminClient.storage
+            .from('payment-receipts')
+            .createSignedUrl(file.path, 3600, { download: file.name });
+          if (dlRes?.signedUrl) downloadUrl = dlRes.signedUrl;
         } catch (_sErr) { }
 
         const isPdf = file.name.toLowerCase().endsWith('.pdf') || file.mimetype === 'application/pdf';
@@ -390,7 +395,8 @@ Deno.serve(async (req: Request) => {
           fileType: isPdf ? 'application/pdf' : (file.mimetype || 'image/jpeg'),
           isPdf,
           uploadedAt: file.createdAt,
-          signedUrl
+          signedUrl,
+          downloadUrl: downloadUrl || signedUrl
         });
       }
 
@@ -436,6 +442,209 @@ Deno.serve(async (req: Request) => {
     const adminClient = createClient(supabaseUrl, supabaseServiceRoleKey, {
       auth: { persistSession: false }
     });
+
+    // =========================================================================
+    // ACÇÃO 0: REGISTO SEGURO DE ENCOMENDA NO BACKEND (Contorna RLS do anon)
+    // Garante que todo pedido feito no checkout é gravado em crm_leads
+    // =========================================================================
+    if (action === 'create-order') {
+      const orderPayload = body.orderPayload;
+      if (!orderPayload || !orderPayload.lead_code || !orderPayload.name) {
+        return new Response(
+          JSON.stringify({ success: false, message: 'Dados da encomenda incompletos (lead_code e name obrigatórios).' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      let insertErr: any = null;
+      let insertedRow: any = null;
+
+      // Tentativa 1: Insert completo
+      const { data: d1, error: e1 } = await adminClient
+        .from('crm_leads')
+        .insert([orderPayload])
+        .select('id, lead_code')
+        .maybeSingle();
+
+      if (!e1) {
+        insertedRow = d1;
+      } else {
+        // Tentativa 2: Fallback removendo colunas opcionais recentes se alguma não existir na tabela
+        const safePayload: Record<string, any> = {
+          lead_code: orderPayload.lead_code,
+          name: orderPayload.name,
+          phone: orderPayload.phone,
+          city: orderPayload.city || 'Luanda',
+          address: orderPayload.address || 'Angola',
+          product_name: orderPayload.product_name || 'Encomenda AQUI TEM',
+          total_value: Number(orderPayload.total_value || 0),
+          status: orderPayload.status || 'Novo Lead',
+          payment_method: orderPayload.payment_method || 'Transferência Bancária (Banco BFA)',
+          tracking_number: orderPayload.tracking_number || `AQT-TRK-${orderPayload.lead_code}`,
+          estimated_delivery_date: orderPayload.estimated_delivery_date || '3 dias úteis',
+          traffic_source: orderPayload.traffic_source || 'Loja Online',
+          notes: orderPayload.notes || '',
+          history: orderPayload.history || []
+        };
+        if (orderPayload.receipt_token) safePayload.receipt_token = orderPayload.receipt_token;
+        if (orderPayload.receipt_storage_path) safePayload.receipt_storage_path = orderPayload.receipt_storage_path;
+
+        const { data: d2, error: e2 } = await adminClient
+          .from('crm_leads')
+          .insert([safePayload])
+          .select('id, lead_code')
+          .maybeSingle();
+
+        if (!e2) {
+          insertedRow = d2;
+        } else {
+          insertErr = e2;
+        }
+      }
+
+      if (insertErr) {
+        return new Response(
+          JSON.stringify({ success: false, message: `Erro ao registar encomenda: ${insertErr.message}` }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({ success: true, lead: insertedRow, orderCode: orderPayload.lead_code }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // =========================================================================
+    // ACÇÃO 0B: UPLOAD SEGURO DE COMPROVATIVO (PDF / FOTO) VIA BACKEND
+    // Resolve definitivamente erros de RLS Storage (403) ao enviar PDF pelo cliente
+    // =========================================================================
+    if (action === 'upload-receipt') {
+      const cleanCode = String(orderCode || body.orderId || 'encomenda').replace(/[^a-zA-Z0-9_-]/g, '');
+      const rawFileName = String(body.fileName || `comprovativo-${cleanCode}.pdf`);
+      const fileBase64 = String(body.fileBase64 || '').trim();
+      const rawContentType = String(body.contentType || '').toLowerCase().trim();
+
+      if (!fileBase64) {
+        return new Response(
+          JSON.stringify({ success: false, message: 'Conteúdo do ficheiro (fileBase64) é obrigatório.' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const rawExt = rawFileName.includes('.') ? rawFileName.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || '' : '';
+      const isPdf = rawExt === 'pdf' || rawContentType.includes('pdf');
+      const finalExt = isPdf ? 'pdf' : (['jpg', 'jpeg', 'png', 'webp'].includes(rawExt) ? rawExt : 'jpg');
+      const contentType = isPdf
+        ? 'application/pdf'
+        : (finalExt === 'png' ? 'image/png' : (finalExt === 'webp' ? 'image/webp' : 'image/jpeg'));
+
+      // Decodificar Base64 (remove prefixo data:...;base64, se presente)
+      const pureB64 = fileBase64.includes(',') ? fileBase64.split(',').pop() || '' : fileBase64;
+      const binaryStr = atob(pureB64);
+      const bytes = new Uint8Array(binaryStr.length);
+      for (let i = 0; i < binaryStr.length; i++) {
+        bytes[i] = binaryStr.charCodeAt(i);
+      }
+
+      if (bytes.byteLength > 10 * 1024 * 1024) {
+        return new Response(
+          JSON.stringify({ success: false, message: 'O ficheiro excede o limite máximo de 10 MB.' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const uniqueSuffix = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const targetStoragePath = `${cleanCode}/${cleanCode}-${uniqueSuffix}.${finalExt}`;
+
+      const { data: upData, error: upErr } = await adminClient.storage
+        .from('payment-receipts')
+        .upload(targetStoragePath, bytes, {
+          contentType,
+          cacheControl: '3600',
+          upsert: true
+        });
+
+      if (upErr) {
+        return new Response(
+          JSON.stringify({ success: false, message: `Falha ao guardar comprovativo no Storage: ${upErr.message}` }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const finalPath = upData?.path || targetStoragePath;
+      const now = new Date().toISOString();
+
+      // Associar automaticamente em crm_leads (e criar registo se ainda não existir)
+      try {
+        let { data: matchedLeads } = await adminClient
+          .from('crm_leads')
+          .select('id, history')
+          .or(`lead_code.ilike.%${cleanCode}%,notes.ilike.%${cleanCode}%,tracking_number.ilike.%${cleanCode}%`);
+
+        if (matchedLeads && matchedLeads.length > 0) {
+          for (const l of matchedLeads) {
+            const currentHist = Array.isArray(l.history) ? l.history : [];
+            const updatedHist = [
+              {
+                date: now,
+                action: 'Comprovativo de Pagamento Anexado',
+                details: `Ficheiro: ${rawFileName} (${isPdf ? 'PDF' : 'Imagem'}) guardado no bucket privado`
+              },
+              ...currentHist
+            ];
+            await adminClient.from('crm_leads').update({
+              receipt_storage_path: finalPath,
+              receipt_uploaded_at: now,
+              status: 'Comprovativo Recebido',
+              history: updatedHist
+            }).eq('id', l.id);
+          }
+        } else if (body.customerName || body.customerPhone) {
+          await adminClient.from('crm_leads').insert([{
+            lead_code: cleanCode,
+            receipt_token: receiptToken || null,
+            name: body.customerName || 'Cliente AQUI TEM',
+            phone: body.customerPhone || '',
+            city: body.customerCity || 'Luanda',
+            address: body.customerAddress || 'Angola',
+            product_name: body.productName || `Encomenda #${cleanCode}`,
+            total_value: Number(body.totalValue || 0),
+            status: 'Comprovativo Recebido',
+            receipt_storage_path: finalPath,
+            receipt_uploaded_at: now,
+            notes: `Código: ${cleanCode}${body.customerEmail ? ` | Email: ${body.customerEmail}` : ''} | Comprovativo: ${rawFileName}`,
+            history: [{
+              date: now,
+              action: 'Comprovativo de Pagamento Anexado',
+              details: `Ficheiro: ${rawFileName}`
+            }]
+          }]);
+        }
+      } catch (_linkErr) { }
+
+      const { data: signRes } = await adminClient.storage
+        .from('payment-receipts')
+        .createSignedUrl(finalPath, 3600);
+      const { data: dlRes } = await adminClient.storage
+        .from('payment-receipts')
+        .createSignedUrl(finalPath, 3600, { download: rawFileName });
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          orderCode: cleanCode,
+          storagePath: finalPath,
+          fileName: rawFileName,
+          contentType,
+          isPdf,
+          signedUrl: signRes?.signedUrl || null,
+          downloadUrl: dlRes?.signedUrl || signRes?.signedUrl || null,
+          uploadedAt: now
+        }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
     // ACÇÃO A: Registar Upload do Comprovativo
     if (action === 'register-receipt') {
@@ -553,6 +762,10 @@ Deno.serve(async (req: Request) => {
         .storage
         .from('payment-receipts')
         .createSignedUrl(targetPath, validExpiry);
+      const { data: downloadData } = await adminClient
+        .storage
+        .from('payment-receipts')
+        .createSignedUrl(targetPath, validExpiry, { download: targetPath.split('/').pop() || 'comprovativo.pdf' });
 
       if (signedErr || !signedData?.signedUrl) {
         return new Response(
@@ -576,6 +789,7 @@ Deno.serve(async (req: Request) => {
           orderCode: cleanCode || targetPath.split('/')[0],
           storagePath: targetPath,
           signedUrl: signedData.signedUrl,
+          downloadUrl: downloadData?.signedUrl || signedData.signedUrl,
           expiresIn: validExpiry,
           fileName: targetPath.split('/').pop(),
           isPdf: targetPath.toLowerCase().endsWith('.pdf')
