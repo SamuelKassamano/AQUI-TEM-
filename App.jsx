@@ -58,6 +58,8 @@ import {
 import Chatbot from './src/components/Chatbot';
 import VoiceAssistantWelcome from './src/components/VoiceAssistantWelcome';
 import ChristmasEffects, { ChristmasFairyLights } from './src/components/ChristmasEffects';
+import ChristmasPrizeWheel from './src/components/ChristmasPrizeWheel';
+import ChristmasGiftCampaign from './src/components/ChristmasGiftCampaign';
 
 export default function App() {
   const { lang, t } = useLanguage();
@@ -72,6 +74,7 @@ export default function App() {
     isInWishlist,
     setIsWishlistOpen,
     setIsCheckoutOpen,
+    setIsPrizeWheelOpen,
     setDirectCheckoutItem,
     theme,
     toggleTheme,
@@ -171,6 +174,7 @@ export default function App() {
   return (
     <>
       <ChristmasEffects />
+      <ChristmasPrizeWheel />
       <Chatbot />
       <VoiceAssistantWelcome />
       <div className="app-container christmas-theme-active">
@@ -538,8 +542,15 @@ export default function App() {
                 </span>
               </div>
               <div className="hero-christmas-bar-actions">
-                <a href="#catalogo" className="nav-btn nav-btn-christmas hero-christmas-cta">
-                  🎁 {t('buyNow')} <ArrowRight size={15} />
+                <button
+                  type="button"
+                  onClick={() => setIsPrizeWheelOpen(true)}
+                  className="nav-btn hero-christmas-wheel-btn hero-christmas-cta"
+                >
+                  🎡 Roda de Natal
+                </button>
+                <a href="#campanha-natal" className="nav-btn nav-btn-christmas hero-christmas-cta">
+                  🎁 Compre 3+ Leve 1 Grátis <ArrowRight size={15} />
                 </a>
                 <a
                   href="https://wa.me/244950752933?text=Ol%C3%A1%20Aqui%20Tem!%20Vi%20o%20especial%20de%20Natal%20e%20quero%20saber%20mais%20sobre%20os%20presentes%20e%20promo%C3%A7%C3%B5es."
@@ -573,6 +584,9 @@ export default function App() {
             })}
           </div>
         </section>
+
+        {/* 🎁 Campanha Especial de Natal: Compre 3+ Produtos e Leve 1 Presente Grátis */}
+        <ChristmasGiftCampaign />
 
         {/* 📹 Vídeos dos Produtos Rodando em Ação (Seção com Vídeos Ativos e Controles) */}
         <section className="content-section-card">

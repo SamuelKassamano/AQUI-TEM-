@@ -7,6 +7,7 @@ import CRMDashboardModal from './CRMDashboardModal';
 import Chatbot from './Chatbot';
 import VoiceAssistantWelcome from './VoiceAssistantWelcome';
 import ChristmasEffects from './ChristmasEffects';
+import ChristmasPrizeWheel from './ChristmasPrizeWheel';
 
 export default function Layout({ children }) {
   const { pathname } = useLocation();
@@ -19,6 +20,7 @@ export default function Layout({ children }) {
   return (
     <div className="app-container christmas-theme-active">
       <ChristmasEffects />
+      <ChristmasPrizeWheel />
       <Navbar />
       <main style={{ minHeight: '70vh' }}>
         {children}

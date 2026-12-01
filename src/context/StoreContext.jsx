@@ -21,6 +21,57 @@ const CART_STORAGE_KEY = 'aquitem_cart_v1';
 const WISHLIST_STORAGE_KEY = 'aquitem_wishlist_v1';
 const THEME_STORAGE_KEY = 'aquitem_theme_v1';
 const DELETED_PRODUCTS_KEY = 'aquitem_deleted_product_ids_v1';
+const COUPON_STORAGE_KEY = 'aquitem_christmas_coupon_v1';
+const FREE_GIFT_STORAGE_KEY = 'aquitem_christmas_gift_v1';
+
+export const CHRISTMAS_FREE_GIFT_MIN_QTY = 3;
+
+export const VALID_COUPONS = {
+  NATAL5: {
+    code: 'NATAL5',
+    discount: 0.05,
+    label: '5% OFF — Roda de Natal',
+    description: 'Cupão Especial da Roda de Natal AQUI TEM (5% de desconto)'
+  },
+  NATAL10: {
+    code: 'NATAL10',
+    discount: 0.1,
+    label: '10% OFF — Especial de Natal',
+    description: 'Cupão de Natal AQUI TEM (10% de desconto)'
+  },
+  NATAL15: {
+    code: 'NATAL15',
+    discount: 0.15,
+    label: '15% OFF — Especial de Natal',
+    description: 'Cupão de Natal AQUI TEM (15% de desconto)'
+  },
+  NATAL20: {
+    code: 'NATAL20',
+    discount: 0.2,
+    label: '20% OFF — Especial de Natal',
+    description: 'Cupão de Natal AQUI TEM (20% de desconto)'
+  },
+  AQUITEM10: {
+    code: 'AQUITEM10',
+    discount: 0.1,
+    label: '10% OFF — AQUI TEM',
+    description: 'Cupão promocional AQUI TEM (10% de desconto)'
+  }
+};
+
+// IDs / padrões preferenciais para os brindes grátis da campanha Compre 3+ Leve 1 Grátis
+const PREFERRED_GIFT_KEYWORDS = [
+  'firefly',
+  'duraline',
+  'magcable',
+  'macaron',
+  'película',
+  'pelicula',
+  'capa protetora',
+  'smart plug',
+  'necklace',
+  'rato sem fios'
+];
 
 export function getDeletedProductIdentifiers() {
   try {
@@ -174,10 +225,41 @@ export function StoreProvider({ children }) {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [isPrizeWheelOpen, setIsPrizeWheelOpen] = useState(false);
   const [directCheckoutItem, setDirectCheckoutItem] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
-  const [coupon, setCoupon] = useState('');
-  const [appliedDiscount, setAppliedDiscount] = useState(0);
+
+  // Cupão persistente (Roda da Sorte de Natal + cupões da loja)
+  const [coupon, setCoupon] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(COUPON_STORAGE_KEY) || 'null');
+      if (saved?.code && VALID_COUPONS[saved.code]) return saved.code;
+    } catch (e) { /* ignore */ }
+    return '';
+  });
+  const [appliedCouponCode, setAppliedCouponCode] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(COUPON_STORAGE_KEY) || 'null');
+      if (saved?.code && VALID_COUPONS[saved.code]) return saved.code;
+    } catch (e) { /* ignore */ }
+    return '';
+  });
+  const [appliedDiscount, setAppliedDiscount] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(COUPON_STORAGE_KEY) || 'null');
+      if (saved?.code && VALID_COUPONS[saved.code]) return VALID_COUPONS[saved.code].discount;
+    } catch (e) { /* ignore */ }
+    return 0;
+  });
+
+  // Brinde Grátis selecionado na campanha de Natal (Compre 3+ Leve 1 Grátis)
+  const [selectedFreeGiftId, setSelectedFreeGiftId] = useState(() => {
+    try {
+      return localStorage.getItem(FREE_GIFT_STORAGE_KEY) || '';
+    } catch (e) {
+      return '';
+    }
+  });
 
   // Sync theme attribute
   useEffect(() => {
@@ -465,27 +547,102 @@ const wishlistProducts = useMemo(() => {
   return products.filter(p => wishlist.some(id => String(id) === String(p.id)));
 }, [products, wishlist]);
 
-// Coupon handler
+// Coupon handlers (suporta cupões de Natal da Roda da Sorte e cupões clássicos)
+const applyCouponCode = useCallback(
+  (rawCode, { silent = false } = {}) => {
+    const normalized = String(rawCode || '').trim().toUpperCase();
+    const matched = VALID_COUPONS[normalized];
+    if (matched) {
+      setCoupon(matched.code);
+      setAppliedCouponCode(matched.code);
+      setAppliedDiscount(matched.discount);
+      try {
+        localStorage.setItem(COUPON_STORAGE_KEY, JSON.stringify({ code: matched.code, discount: matched.discount }));
+      } catch (e) { /* ignore */ }
+      if (!silent) {
+        showToast(
+          lang === 'en'
+            ? `Coupon ${matched.code} applied! ${Math.round(matched.discount * 100)}% discount.`
+            : `🎄 Cupão ${matched.code} aplicado! ${Math.round(matched.discount * 100)}% de desconto.`
+        );
+      }
+      return { success: true, coupon: matched };
+    }
+    if (!silent) {
+      showToast(
+        lang === 'en'
+          ? 'Invalid coupon. Spin the Christmas Wheel or try NATAL5 / AQUITEM10'
+          : 'Cupão inválido. Gire a Roda de Natal ou tente NATAL5 / AQUITEM10'
+      );
+    }
+    return { success: false };
+  },
+  [lang, showToast]
+);
+
+const removeCoupon = useCallback(() => {
+  setCoupon('');
+  setAppliedCouponCode('');
+  setAppliedDiscount(0);
+  try {
+    localStorage.removeItem(COUPON_STORAGE_KEY);
+  } catch (e) { /* ignore */ }
+  showToast(lang === 'en' ? 'Coupon removed.' : 'Cupão removido.');
+}, [lang, showToast]);
+
 const handleApplyCoupon = useCallback(
   (e) => {
     if (e && e.preventDefault) e.preventDefault();
-    if (coupon.trim().toUpperCase() === 'AQUITEM10') {
-      setAppliedDiscount(0.1);
-      showToast(
-        lang === 'en'
-          ? 'Coupon AQUITEM10 applied! 10% discount.'
-          : 'Cupom AQUITEM10 aplicado! 10% de desconto.'
-      );
-    } else {
-      showToast(
-        lang === 'en'
-          ? 'Invalid coupon. Try AQUITEM10'
-          : 'Cupom inválido. Tente AQUITEM10'
-      );
-    }
+    return applyCouponCode(coupon);
   },
-  [coupon, lang, showToast]
+  [coupon, applyCouponCode]
 );
+
+// Campanha de Natal: Compre 3 ou mais produtos e leve 1 Presente Grátis
+const eligibleFreeGifts = useMemo(() => {
+  const inStock = activeProducts.filter(p => Number(p.stock) > 0);
+  const preferred = [];
+  for (const kw of PREFERRED_GIFT_KEYWORDS) {
+    const found = inStock.find(
+      p =>
+        (p.name || '').toLowerCase().includes(kw) &&
+        !preferred.some(item => String(item.id) === String(p.id))
+    );
+    if (found) preferred.push(found);
+    if (preferred.length >= 6) break;
+  }
+  if (preferred.length < 4) {
+    const cheapest = [...inStock]
+      .sort((a, b) => getEffectivePrice(a) - getEffectivePrice(b))
+      .filter(p => !preferred.some(item => String(item.id) === String(p.id)));
+    preferred.push(...cheapest.slice(0, 6 - preferred.length));
+  }
+  return preferred.slice(0, 6);
+}, [activeProducts]);
+
+const selectedFreeGift = useMemo(() => {
+  if (eligibleFreeGifts.length === 0) return null;
+  if (selectedFreeGiftId) {
+    const match = eligibleFreeGifts.find(g => String(g.id) === String(selectedFreeGiftId));
+    if (match) return match;
+  }
+  return eligibleFreeGifts[0];
+}, [eligibleFreeGifts, selectedFreeGiftId]);
+
+const handleSelectFreeGift = useCallback((giftId) => {
+  setSelectedFreeGiftId(String(giftId));
+  try {
+    localStorage.setItem(FREE_GIFT_STORAGE_KEY, String(giftId));
+  } catch (e) { /* ignore */ }
+  showToast('🎁 Presente Grátis de Natal selecionado!');
+}, [showToast]);
+
+const cartTotalQuantity = useMemo(() => {
+  return cart.reduce((sum, item) => sum + (Number(item.quantity) || 1), 0);
+}, [cart]);
+
+const isFreeGiftUnlocked = cartTotalQuantity >= CHRISTMAS_FREE_GIFT_MIN_QTY;
+const remainingForFreeGift = Math.max(0, CHRISTMAS_FREE_GIFT_MIN_QTY - cartTotalQuantity);
 
 // Cart totals
 const subtotal = useMemo(() => {
@@ -495,7 +652,7 @@ const subtotal = useMemo(() => {
   }, 0);
 }, [cart]);
 
-const discountAmount = subtotal * appliedDiscount;
+const discountAmount = Math.round(subtotal * appliedDiscount);
 const shippingFee = subtotal > 150000 || subtotal === 0 ? 0 : 3000;
 const finalTotal = Math.max(0, subtotal - discountAmount + shippingFee);
 
@@ -933,6 +1090,8 @@ return (
       setIsWishlistOpen,
       isCheckoutOpen,
       setIsCheckoutOpen,
+      isPrizeWheelOpen,
+      setIsPrizeWheelOpen,
       directCheckoutItem,
       setDirectCheckoutItem,
       wishlist,
@@ -941,8 +1100,19 @@ return (
       isInWishlist,
       coupon,
       setCoupon,
+      appliedCouponCode,
       appliedDiscount,
+      applyCouponCode,
+      removeCoupon,
       handleApplyCoupon,
+      cartTotalQuantity,
+      isFreeGiftUnlocked,
+      remainingForFreeGift,
+      eligibleFreeGifts,
+      selectedFreeGift,
+      selectedFreeGiftId,
+      setSelectedFreeGiftId: handleSelectFreeGift,
+      freeGiftMinQty: CHRISTMAS_FREE_GIFT_MIN_QTY,
       subtotal,
       discountAmount,
       shippingFee,

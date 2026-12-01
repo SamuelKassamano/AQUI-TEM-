@@ -3765,7 +3765,1105 @@ a {
   .christmas-bulb,
   .christmas-banner-sparkle,
   .ch-particle,
-  .christmas-stage-sparkle {
+  .christmas-stage-sparkle,
+  .christmas-wheel-fab-icon,
+  .christmas-wheel-rim-dot,
+  .cg-sparkle {
     animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   RODA DE PREMIAÇÃO DE NATAL & CAMPANHA COMPRE 3+ LEVE 1 GRÁTIS
+   ========================================================================== */
+
+/* Botão da Roda na Barra do Hero */
+.hero-christmas-wheel-btn {
+  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+  color: #111827;
+  border: 1px solid #FDE047;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+}
+
+.hero-christmas-wheel-btn:hover {
+  background: linear-gradient(135deg, #FBBF24 0%, #EA580C 100%);
+  color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+/* Botão Flutuante da Roda de Natal (Canto Inferior Esquerdo) */
+.christmas-wheel-fab {
+  position: fixed;
+  left: 18px;
+  bottom: 22px;
+  z-index: 1050;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 15px 9px 11px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #B91C1C 0%, #DC2626 55%, #EA580C 100%);
+  color: #FFFFFF;
+  border: 2px solid #FDE047;
+  box-shadow: 0 10px 28px rgba(185, 28, 28, 0.45), 0 0 0 4px rgba(250, 204, 21, 0.22);
+  cursor: pointer;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.christmas-wheel-fab:hover {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 14px 34px rgba(185, 28, 28, 0.55), 0 0 0 5px rgba(250, 204, 21, 0.34);
+}
+
+.christmas-wheel-fab-icon {
+  font-size: 1.55rem;
+  line-height: 1;
+  display: inline-block;
+  animation: wheelFabSpin 7s linear infinite;
+}
+
+@keyframes wheelFabSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.christmas-wheel-fab-text {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  line-height: 1.15;
+}
+
+.christmas-wheel-fab-text strong {
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+}
+
+.christmas-wheel-fab-text small {
+  font-size: 0.68rem;
+  color: #FEF08A;
+  font-weight: 700;
+}
+
+.christmas-wheel-fab-badge {
+  position: absolute;
+  top: -7px;
+  right: -4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #FACC15;
+  color: #7F1D1D;
+  font-size: 0.72rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+/* Modal da Roda de Premiação de Natal */
+.christmas-wheel-modal {
+  position: relative;
+  width: 94%;
+  max-width: 470px;
+  max-height: 92vh;
+  overflow-y: auto;
+  border-radius: 24px;
+  padding: 26px 22px 24px;
+  background: radial-gradient(circle at top, #7F1D1D 0%, #1F1112 52%, #0F172A 100%);
+  color: #FFFFFF;
+  border: 2px solid #FACC15;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 36px rgba(250, 204, 21, 0.22);
+  text-align: center;
+}
+
+.christmas-wheel-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.christmas-wheel-close:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.christmas-wheel-header {
+  margin-bottom: 18px;
+}
+
+.christmas-wheel-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  color: #FEF08A;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+
+.christmas-wheel-title {
+  font-size: 1.5rem;
+  font-weight: 900;
+  color: #FFFFFF;
+  margin: 0 0 6px;
+}
+
+.christmas-wheel-sub {
+  font-size: 0.84rem;
+  color: #E2E8F0;
+  margin: 0;
+  line-height: 1.45;
+}
+
+/* Palco da Roda */
+.christmas-wheel-stage {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 14px auto 20px;
+  padding-top: 14px;
+}
+
+.christmas-wheel-pointer {
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  font-size: 2rem;
+  line-height: 1;
+  color: #FDE047;
+  text-shadow: 0 3px 10px rgba(0, 0, 0, 0.7), 0 0 12px rgba(250, 204, 21, 0.8);
+  filter: drop-shadow(0 2px 4px rgba(185, 28, 28, 0.9));
+}
+
+.christmas-wheel-rim {
+  position: relative;
+  width: 308px;
+  height: 308px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #FDE047, #D97706, #FEF08A, #B45309);
+  padding: 9px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 0 10px rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.christmas-wheel-rim-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: #FFFBEB;
+  box-shadow: 0 0 8px #FDE047;
+  z-index: 8;
+  animation: wheelDotBlink 1s ease-in-out infinite;
+}
+
+@keyframes wheelDotBlink {
+  0%, 100% { opacity: 0.45; background: #FDE047; }
+  50% { opacity: 1; background: #FFFFFF; }
+}
+
+.christmas-wheel-spinner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  will-change: transform;
+}
+
+.christmas-wheel-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.christmas-wheel-center-btn {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #EF4444, #991B1B);
+  color: #FEF08A;
+  font-weight: 900;
+  font-size: 0.78rem;
+  letter-spacing: 0.6px;
+  border: 3px solid #FDE047;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  z-index: 10;
+  cursor: pointer;
+}
+
+.christmas-wheel-center-btn:hover:not(:disabled) {
+  transform: translate(-50%, -50%) scale(1.07);
+}
+
+.christmas-wheel-spin-btn {
+  width: 100%;
+  height: 46px;
+  justify-content: center;
+  font-size: 0.96rem;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  border: 1.5px solid #FDE047;
+}
+
+.christmas-wheel-hint {
+  font-size: 0.74rem;
+  color: #CBD5E1;
+  margin-top: 10px;
+}
+
+/* Cartão de Vitória da Roda */
+.christmas-wheel-win-box {
+  background: rgba(255, 255, 255, 0.96);
+  color: #0F172A;
+  border-radius: 16px;
+  padding: 16px;
+  border: 2px dashed #DC2626;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+
+.christmas-win-celebration {
+  font-size: 0.94rem;
+  font-weight: 900;
+  color: #B91C1C;
+  margin-bottom: 6px;
+}
+
+.christmas-win-desc {
+  font-size: 0.8rem;
+  color: #475569;
+  margin: 0 0 12px;
+}
+
+.christmas-win-coupon-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #FFF7ED;
+  border: 1.5px solid #F59E0B;
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.christmas-win-code {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: monospace;
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: #B91C1C;
+  letter-spacing: 1.5px;
+}
+
+.christmas-win-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #15803D;
+  color: #FFFFFF;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.christmas-win-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   CAMPANHA COMPRE 3+ PRODUTOS E LEVE 1 PRESENTE GRÁTIS (ESTILO FLYER PREMIUM)
+   ========================================================================== */
+.christmas-gift-campaign-section {
+  max-width: 1280px;
+  margin: 24px auto 12px;
+  padding: 0 24px;
+}
+
+.christmas-gift-campaign-card {
+  position: relative;
+  border-radius: 22px;
+  padding: 28px 24px 24px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 0%, #451A03 0%, #1C0B0A 44%, #09090B 100%);
+  border: 2px solid rgba(250, 204, 21, 0.55);
+  box-shadow: 0 20px 48px rgba(15, 23, 42, 0.32), inset 0 0 60px rgba(245, 158, 11, 0.12);
+  color: #FFFFFF;
+}
+
+.cg-sparkle {
+  position: absolute;
+  color: #FDE047;
+  pointer-events: none;
+  opacity: 0.75;
+  animation: christmasSparklePulse 3s ease-in-out infinite;
+}
+
+.cg-sparkle.s1 { top: 22px; left: 26px; font-size: 1.2rem; }
+.cg-sparkle.s2 { top: 60px; left: 16%; font-size: 0.95rem; animation-delay: 0.9s; }
+.cg-sparkle.s3 { top: 82px; right: 16%; font-size: 1.05rem; animation-delay: 1.6s; }
+.cg-sparkle.s4 { bottom: 68px; right: 26px; font-size: 1.15rem; animation-delay: 2.2s; }
+
+/* Selo de canto estilo Oraimo flyer */
+.cg-corner-seal {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  background: linear-gradient(135deg, #16A34A 0%, #15803D 100%);
+  color: #FFFFFF;
+  padding: 8px 14px;
+  border-radius: 14px;
+  border: 2px solid #FDE047;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
+  transform: rotate(4deg);
+  box-shadow: 0 8px 20px rgba(21, 128, 61, 0.45);
+}
+
+.cg-corner-seal span {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #FEF08A;
+}
+
+.cg-corner-seal strong {
+  font-size: 1.1rem;
+  font-weight: 900;
+}
+
+.cg-corner-seal small {
+  font-size: 0.58rem;
+  font-weight: 800;
+  opacity: 0.92;
+}
+
+.cg-header {
+  text-align: center;
+  max-width: 780px;
+  margin: 0 auto 20px;
+  position: relative;
+  z-index: 2;
+}
+
+.cg-date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(220, 38, 38, 0.25);
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  color: #FEF08A;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  margin-bottom: 10px;
+}
+
+.cg-main-title {
+  font-size: clamp(1.45rem, 3.2vw, 2.3rem);
+  font-weight: 900;
+  color: #FEF3C7;
+  line-height: 1.15;
+  margin: 0 0 8px;
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+}
+
+.cg-main-title span {
+  color: #FB923C;
+}
+
+.cg-main-title .cg-gold-highlight {
+  background: linear-gradient(90deg, #FDE047, #F59E0B, #FEF08A);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.cg-subtitle {
+  font-size: 0.9rem;
+  color: #E2E8F0;
+  margin: 0;
+}
+
+/* Barra de Progresso 3+1 */
+.cg-progress-box {
+  max-width: 820px;
+  margin: 0 auto 22px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  backdrop-filter: blur(8px);
+}
+
+.cg-progress-box.unlocked {
+  background: rgba(21, 128, 61, 0.24);
+  border-color: #4ADE80;
+}
+
+.cg-progress-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.cg-progress-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  color: #FFFFFF;
+}
+
+.cg-progress-count {
+  font-size: 0.88rem;
+  font-weight: 900;
+  color: #FDE047;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.cg-progress-track {
+  width: 100%;
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.cg-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #F59E0B 0%, #FDE047 50%, #22C55E 100%);
+  transition: width 0.35s ease;
+}
+
+.cg-unlocked-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.22);
+  font-size: 0.82rem;
+  color: #DCFCE7;
+}
+
+.cg-view-cart-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #22C55E;
+  color: #052E16;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+/* Grade de Cards Promocionais (Estilo Creme/Dourado + Caixa Presente Grátis) */
+.cg-products-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  position: relative;
+  z-index: 2;
+}
+
+.cg-offer-card {
+  background: linear-gradient(180deg, #FFFDF7 0%, #FFEDD5 72%, #FDE68A 100%);
+  color: #0F172A;
+  border-radius: 16px;
+  padding: 12px;
+  border: 1.5px solid rgba(250, 204, 21, 0.75);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.cg-offer-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 28px rgba(245, 158, 11, 0.32);
+}
+
+.cg-offer-visuals {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 112px;
+}
+
+.cg-main-prod-img-wrap {
+  flex: 1.35;
+  height: 108px;
+  background: #FFFFFF;
+  border-radius: 12px;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid rgba(234, 88, 12, 0.14);
+}
+
+.cg-main-prod-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.cg-plus-badge {
+  font-weight: 900;
+  font-size: 0.95rem;
+  color: #DC2626;
+  flex-shrink: 0;
+}
+
+.cg-free-gift-box {
+  position: relative;
+  flex: 0.85;
+  height: 98px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #FFFBEB 0%, #FEF08A 100%);
+  border: 2px solid #F59E0B;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 4px 4px;
+  box-shadow: 0 4px 10px rgba(217, 119, 6, 0.2);
+}
+
+.cg-gift-bow {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.cg-gift-mini-img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #FFFFFF;
+  padding: 2px;
+}
+
+.cg-free-tag {
+  background: linear-gradient(135deg, #16A34A, #15803D);
+  color: #FFFFFF;
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.cg-offer-name {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #0F172A;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.5em;
+}
+
+.cg-offer-price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cg-offer-price {
+  font-size: 1.08rem;
+  font-weight: 900;
+  color: #111827;
+  font-variant-numeric: tabular-nums;
+}
+
+.cg-offer-rule-chip {
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(220, 38, 38, 0.12);
+  color: #B91C1C;
+}
+
+.cg-offer-add-btn {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #DC2626 0%, #EA580C 100%);
+  color: #FFFFFF;
+  font-size: 0.78rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  box-shadow: 0 4px 10px rgba(220, 38, 38, 0.25);
+}
+
+.cg-offer-add-btn:hover {
+  background: linear-gradient(135deg, #B91C1C 0%, #C2410C 100%);
+  transform: translateY(-1px);
+}
+
+/* Painel Selector de Brindes Grátis */
+.cg-gift-selector-panel {
+  margin-top: 20px;
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(250, 204, 21, 0.28);
+}
+
+.cg-gift-selector-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #FEF08A;
+}
+
+.cg-gift-selector-sub {
+  font-size: 0.78rem;
+  color: #CBD5E1;
+  margin-top: 2px;
+  margin-bottom: 12px;
+}
+
+.cg-gift-options-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cg-gift-option-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #0F172A;
+  border: 2px solid transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cg-gift-option-card.selected {
+  border-color: #22C55E;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.35);
+}
+
+.cg-gift-option-card img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.cg-gift-option-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cg-gift-option-name {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #0F172A;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cg-gift-option-price {
+  font-size: 0.72rem;
+  color: #64748B;
+}
+
+.cg-gift-option-price strong {
+  color: #15803D;
+  font-weight: 900;
+  margin-left: 4px;
+}
+
+.cg-gift-selected-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #16A34A;
+  color: #FFFFFF;
+  font-size: 0.7rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Rodapé da Campanha */
+.cg-footer-row {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cg-footer-note {
+  font-size: 0.74rem;
+  color: #CBD5E1;
+}
+
+.cg-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cg-wheel-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #FACC15, #F59E0B);
+  color: #111827;
+  font-size: 0.82rem;
+  font-weight: 900;
+  box-shadow: 0 6px 16px rgba(250, 204, 21, 0.35);
+}
+
+.cg-catalog-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #FFFFFF;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   CART & CHECKOUT CHRISTMAS GIFT / COUPON WIDGETS
+   ========================================================================== */
+.cart-christmas-gift-banner {
+  background: linear-gradient(135deg, #FFF7ED 0%, #FEF2F2 100%);
+  border: 1.5px solid rgba(234, 88, 12, 0.32);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.cart-christmas-gift-banner.unlocked {
+  background: linear-gradient(135deg, #F0FDF4 0%, #FFFBEB 100%);
+  border-color: #16A34A;
+}
+
+[data-theme="dark"] .cart-christmas-gift-banner {
+  background: rgba(154, 52, 18, 0.22);
+  border-color: rgba(251, 146, 60, 0.4);
+}
+
+[data-theme="dark"] .cart-christmas-gift-banner.unlocked {
+  background: rgba(20, 83, 45, 0.3);
+  border-color: #4ADE80;
+}
+
+.cart-cg-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 6px;
+}
+
+.cart-cg-bar {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.12);
+  overflow: hidden;
+}
+
+.cart-cg-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #EA580C, #FACC15, #16A34A);
+  transition: width 0.3s ease;
+}
+
+.cart-cg-gift-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  border: 1px dashed #16A34A;
+}
+
+.cart-cg-gift-card img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.cart-cg-gift-label {
+  font-size: 0.66rem;
+  font-weight: 900;
+  color: #15803D;
+}
+
+.cart-cg-gift-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cart-cg-gift-select {
+  margin-top: 4px;
+  width: 100%;
+  font-size: 0.7rem;
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-main);
+  color: var(--text-main);
+}
+
+.cart-cg-free-badge {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #16A34A;
+  color: #FFFFFF;
+  font-size: 0.66rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.cart-coupon-box {
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--bg-main);
+  border: 1px solid var(--border-light);
+}
+
+.cart-coupon-active-pill {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(22, 163, 74, 0.14);
+  color: #15803D;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+[data-theme="dark"] .cart-coupon-active-pill {
+  color: #4ADE80;
+}
+
+.cart-wheel-shortcut {
+  margin-top: 8px;
+  width: 100%;
+  text-align: left;
+  font-size: 0.75rem;
+  color: #DC2626;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(220, 38, 38, 0.08);
+  cursor: pointer;
+}
+
+[data-theme="dark"] .cart-wheel-shortcut {
+  color: #FCA5A5;
+  background: rgba(220, 38, 38, 0.2);
+}
+
+.checkout-free-gift-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(22, 163, 74, 0.1), rgba(250, 204, 21, 0.12));
+  border: 1.5px dashed #16A34A;
+}
+
+.checkout-free-gift-row img {
+  width: 50px;
+  height: 50px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.checkout-gift-pill {
+  font-size: 0.68rem;
+  font-weight: 900;
+  color: #15803D;
+  letter-spacing: 0.3px;
+}
+
+/* Responsividade da Campanha e Roda */
+@media (max-width: 992px) {
+  .cg-products-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cg-gift-options-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .christmas-gift-campaign-section {
+    padding: 0 12px;
+    margin-top: 14px;
+  }
+
+  .christmas-gift-campaign-card {
+    padding: 20px 12px 16px;
+    border-radius: 16px;
+  }
+
+  .cg-corner-seal {
+    display: none;
+  }
+
+  .cg-products-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .cg-offer-card {
+    padding: 9px;
+  }
+
+  .cg-offer-visuals {
+    min-height: 92px;
+  }
+
+  .cg-main-prod-img-wrap {
+    height: 86px;
+  }
+
+  .cg-free-gift-box {
+    height: 82px;
+  }
+
+  .cg-gift-mini-img {
+    width: 40px;
+    height: 40px;
+  }
+
+  .cg-offer-price {
+    font-size: 0.92rem;
+  }
+
+  .cg-gift-options-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .christmas-wheel-fab {
+    left: 12px;
+    bottom: 16px;
+    padding: 8px 12px 8px 9px;
+  }
+
+  .christmas-wheel-rim {
+    width: 268px;
+    height: 268px;
+    --rim-radius: 127px;
+  }
+
+  .christmas-wheel-rim-dot {
+    width: 7px;
+    height: 7px;
+    margin-left: -3.5px;
+    margin-top: -3.5px;
   }
 }

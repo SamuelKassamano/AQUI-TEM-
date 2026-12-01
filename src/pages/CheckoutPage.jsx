@@ -35,8 +35,18 @@ export default function CheckoutPage() {
     cart,
     clearCart,
     subtotal,
+    coupon,
+    setCoupon,
+    appliedCouponCode,
     appliedDiscount,
     discountAmount,
+    handleApplyCoupon,
+    removeCoupon,
+    setIsPrizeWheelOpen,
+    eligibleFreeGifts,
+    selectedFreeGift,
+    setSelectedFreeGiftId,
+    freeGiftMinQty,
     finalTotal,
     getEffectivePrice,
     formatPriceKz,
@@ -73,12 +83,16 @@ export default function CheckoutPage() {
   // Artigos a encomendar (item direto ou carrinho completo)
   const itemsToCheckout = directCheckoutItem ? [directCheckoutItem] : cart;
   const isSingle = Boolean(directCheckoutItem) && itemsToCheckout.length === 1;
+  const totalCheckoutQty = itemsToCheckout.reduce((sum, item) => sum + (Number(item.quantity) || 1), 0);
+  const checkoutFreeGiftUnlocked = totalCheckoutQty >= freeGiftMinQty && Boolean(selectedFreeGift);
 
   // Cálculo da Taxa de Entrega (Regra Estrita: Mínimo obrigatório de 3.000 Kz)
   const deliveryFee = Math.max(getDeliveryFeeForLocation(formData.province, formData.municipality), 3000);
-  const itemsSubtotal = isSingle
+  const rawItemsSubtotal = isSingle
     ? getEffectivePrice(itemsToCheckout[0]) * (Number(itemsToCheckout[0].quantity) || 1)
-    : Math.max(0, subtotal - discountAmount);
+    : subtotal;
+  const checkoutDiscountAmount = Math.round(rawItemsSubtotal * appliedDiscount);
+  const itemsSubtotal = Math.max(0, rawItemsSubtotal - checkoutDiscountAmount);
   const grandTotal = itemsSubtotal + deliveryFee;
 
   // Previsão de Entrega (3 DIAS ÚTEIS)
@@ -135,6 +149,30 @@ export default function CheckoutPage() {
 
     setIsSubmitting(true);
     try {
+      const finalItemsPayload = checkoutFreeGiftUnlocked && selectedFreeGift
+        ? [
+            ...itemsToCheckout,
+            {
+              ...selectedFreeGift,
+              id: `gift-${selectedFreeGift.id}`,
+              name: `🎁 [BRINDE GRÁTIS NATAL] ${selectedFreeGift.name}`,
+              price: 0,
+              sale_price: 0,
+              quantity: 1,
+              isFreeGift: true
+            }
+          ]
+        : itemsToCheckout;
+
+      const promoNotes = [];
+      if (appliedCouponCode && checkoutDiscountAmount > 0) {
+        promoNotes.push(`Cupão de Natal: ${appliedCouponCode} (-${Math.round(appliedDiscount * 100)}% / -${checkoutDiscountAmount.toLocaleString('pt-AO')} Kz)`);
+      }
+      if (checkoutFreeGiftUnlocked && selectedFreeGift) {
+        promoNotes.push(`Brinde Grátis Campanha 3+1 Natal: ${selectedFreeGift.name} (0 Kz)`);
+      }
+      const combinedNotes = [formData.notes.trim(), ...promoNotes].filter(Boolean).join(' | ');
+
       const order = await createAndSaveOrder({
         customer: {
           name: formData.name.trim(),
@@ -146,7 +184,7 @@ export default function CheckoutPage() {
           city: `${formData.province} — ${formData.municipality}`,
           whatsappConsent: Boolean(formData.whatsappConsent)
         },
-        items: itemsToCheckout,
+        items: finalItemsPayload,
         subtotal: itemsSubtotal,
         deliveryZone: {
           name: `${formData.province} (${formData.municipality})`,
@@ -154,7 +192,7 @@ export default function CheckoutPage() {
           fee: deliveryFee
         },
         paymentMethod,
-        notes: formData.notes.trim(),
+        notes: combinedNotes,
         receiptFile: receiptFile || null
       });
 
@@ -947,6 +985,86 @@ export default function CheckoutPage() {
                           </div>
                         );
                       })}
+
+                      {/* Brinde Grátis Desbloqueado no Checkout */}
+                      {checkoutFreeGiftUnlocked && selectedFreeGift && (
+                        <div className="checkout-free-gift-row">
+                          <img
+                            src={selectedFreeGift.image_url || selectedFreeGift.image || '/logo.jpg'}
+                            alt={selectedFreeGift.name}
+                            onError={(e) => { e.currentTarget.src = '/logo.jpg'; }}
+                          />
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div className="checkout-gift-pill">🎁 BRINDE GRÁTIS DE NATAL (3+1)</div>
+                            <div style={{ fontWeight: 800, fontSize: '0.84rem', color: 'var(--text-main)' }}>
+                              {selectedFreeGift.name}
+                            </div>
+                            {eligibleFreeGifts.length > 1 && (
+                              <select
+                                value={selectedFreeGift.id}
+                                onChange={(e) => setSelectedFreeGiftId(e.target.value)}
+                                className="cart-cg-gift-select"
+                                style={{ marginTop: '4px' }}
+                              >
+                                {eligibleFreeGifts.map(g => (
+                                  <option key={g.id} value={g.id}>
+                                    Trocar brinde: {g.name.slice(0, 34)}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                          </div>
+                          <div style={{ fontWeight: 900, fontSize: '0.88rem', color: '#16A34A', whiteSpace: 'nowrap' }}>
+                            GRÁTIS
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Campo de Cupão de Natal no Checkout */}
+                    <div style={{ marginBottom: '16px', padding: '12px', borderRadius: '12px', background: 'var(--bg-main)', border: '1px solid var(--border-light)' }}>
+                      <div style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text-main)', marginBottom: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span>🎄 Cupão de Desconto de Natal</span>
+                        {!appliedCouponCode && (
+                          <button
+                            type="button"
+                            onClick={() => setIsPrizeWheelOpen(true)}
+                            style={{ color: '#DC2626', fontSize: '0.74rem', fontWeight: 800, cursor: 'pointer', textDecoration: 'underline' }}
+                          >
+                            🎡 Girar Roda
+                          </button>
+                        )}
+                      </div>
+
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <input
+                          type="text"
+                          placeholder="Digite o código (ex: NATAL5)"
+                          className="form-input"
+                          value={coupon}
+                          onChange={(e) => setCoupon(e.target.value.toUpperCase())}
+                          style={{ flex: 1, padding: '8px 10px', fontSize: '0.84rem', textTransform: 'uppercase', fontWeight: 700 }}
+                        />
+                        <button
+                          type="button"
+                          onClick={handleApplyCoupon}
+                          className="nav-btn nav-btn-orange"
+                          style={{ padding: '8px 14px', fontSize: '0.82rem' }}
+                        >
+                          Aplicar
+                        </button>
+                      </div>
+
+                      {appliedCouponCode && checkoutDiscountAmount > 0 && (
+                        <div className="cart-coupon-active-pill" style={{ marginTop: '8px' }}>
+                          <span>
+                            ✅ <strong>{appliedCouponCode}</strong> aplicado (-{Math.round(appliedDiscount * 100)}% / -{checkoutDiscountAmount.toLocaleString('pt-AO')} Kz)
+                          </span>
+                          <button type="button" onClick={removeCoupon} title="Remover cupão">
+                            <X size={14} />
+                          </button>
+                        </div>
+                      )}
                     </div>
 
                     {/* Detalhamento de Valores */}
@@ -954,9 +1072,23 @@ export default function CheckoutPage() {
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span>Subtotal dos Produtos:</span>
                         <strong style={{ color: 'var(--text-main)', fontSize: '0.92rem' }}>
-                          {Number(itemsSubtotal).toLocaleString('pt-AO')} Kz
+                          {Number(rawItemsSubtotal).toLocaleString('pt-AO')} Kz
                         </strong>
                       </div>
+
+                      {checkoutDiscountAmount > 0 && (
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#16A34A' }}>
+                          <span>🎄 Desconto Cupão ({appliedCouponCode}):</span>
+                          <strong>-{Number(checkoutDiscountAmount).toLocaleString('pt-AO')} Kz</strong>
+                        </div>
+                      )}
+
+                      {checkoutFreeGiftUnlocked && selectedFreeGift && (
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#16A34A' }}>
+                          <span>🎁 Presente Grátis (Campanha 3+1):</span>
+                          <strong>0 Kz (GRÁTIS)</strong>
+                        </div>
+                      )}
 
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span>Taxa de Transporte ({formData.province}):</span>

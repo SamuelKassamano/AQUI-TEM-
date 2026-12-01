@@ -55,8 +55,18 @@ export default function StoreDrawers() {
     toggleWishlist,
     coupon,
     setCoupon,
+    appliedCouponCode,
     appliedDiscount,
+    removeCoupon,
     handleApplyCoupon,
+    setIsPrizeWheelOpen,
+    cartTotalQuantity,
+    isFreeGiftUnlocked,
+    remainingForFreeGift,
+    eligibleFreeGifts,
+    selectedFreeGift,
+    setSelectedFreeGiftId,
+    freeGiftMinQty,
     subtotal,
     discountAmount,
     shippingFee,
@@ -99,9 +109,13 @@ export default function StoreDrawers() {
 
   // Cálculo automático de taxa de entrega com base na província e município (Mínimo de 3.000 Kz)
   const deliveryFee = Math.max(getDeliveryFeeForLocation(checkoutForm.province, checkoutForm.municipality), 3000);
-  const itemsSubtotal = isSingle
+  const modalTotalQty = checkoutItems.reduce((sum, item) => sum + (Number(item.quantity) || 1), 0);
+  const modalFreeGiftActive = modalTotalQty >= freeGiftMinQty && Boolean(selectedFreeGift);
+  const rawItemsSubtotal = isSingle
     ? getEffectivePrice(checkoutItems[0]) * (Number(checkoutItems[0].quantity) || 1)
-    : Math.max(0, subtotal - discountAmount);
+    : subtotal;
+  const modalDiscountAmount = Math.round(rawItemsSubtotal * appliedDiscount);
+  const itemsSubtotal = Math.max(0, rawItemsSubtotal - modalDiscountAmount);
   const grandTotal = itemsSubtotal + deliveryFee;
 
   // Previsão de Entrega de 3 DIAS ÚTEIS
@@ -150,6 +164,30 @@ export default function StoreDrawers() {
 
     setIsSubmittingModal(true);
     try {
+      const finalItemsForOrder = modalFreeGiftActive && selectedFreeGift
+        ? [
+            ...itemsToOrder,
+            {
+              ...selectedFreeGift,
+              id: `gift-${selectedFreeGift.id}`,
+              name: `🎁 [BRINDE GRÁTIS NATAL] ${selectedFreeGift.name}`,
+              price: 0,
+              sale_price: 0,
+              quantity: 1,
+              isFreeGift: true
+            }
+          ]
+        : itemsToOrder;
+
+      const promoNotesParts = [];
+      if (appliedCouponCode && modalDiscountAmount > 0) {
+        promoNotesParts.push(`Cupão de Natal aplicado: ${appliedCouponCode} (-${Math.round(appliedDiscount * 100)}% / -${modalDiscountAmount.toLocaleString('pt-AO')} Kz)`);
+      }
+      if (modalFreeGiftActive && selectedFreeGift) {
+        promoNotesParts.push(`Campanha Compre ${freeGiftMinQty}+ Leve 1 Grátis: ${selectedFreeGift.name} (0 Kz)`);
+      }
+      const combinedNotes = [checkoutForm.notes.trim(), ...promoNotesParts].filter(Boolean).join(' | ');
+
       const orderRecord = await createAndSaveOrder({
         customer: {
           name: checkoutForm.name.trim(),
@@ -160,7 +198,7 @@ export default function StoreDrawers() {
           address: checkoutForm.address.trim(),
           city: `${checkoutForm.province} — ${checkoutForm.municipality}`
         },
-        items: itemsToOrder,
+        items: finalItemsForOrder,
         subtotal: itemsSubtotal,
         deliveryZone: {
           name: `${checkoutForm.province} (${checkoutForm.municipality})`,
@@ -168,7 +206,7 @@ export default function StoreDrawers() {
           fee: deliveryFee
         },
         paymentMethod: checkoutForm.paymentMethod,
-        notes: checkoutForm.notes.trim(),
+        notes: combinedNotes,
         receiptFile: receiptFileModal || null
       });
 
@@ -427,6 +465,53 @@ export default function StoreDrawers() {
                 </div>
               ) : (
                 <>
+                  {/* Barra de Progresso Campanha de Natal: Compre 3+ Leve 1 Presente Grátis */}
+                  <div className={`cart-christmas-gift-banner ${isFreeGiftUnlocked ? 'unlocked' : ''}`}>
+                    <div className="cart-cg-top">
+                      <span>
+                        {isFreeGiftUnlocked
+                          ? `🎉 Presente Grátis de Natal DESBLOQUEADO (${cartTotalQuantity} artigos)!`
+                          : `🎁 Faltam ${remainingForFreeGift} ${remainingForFreeGift === 1 ? 'produto' : 'produtos'} para levar 1 Presente Grátis!`}
+                      </span>
+                      <strong>{Math.min(cartTotalQuantity, freeGiftMinQty)}/{freeGiftMinQty}</strong>
+                    </div>
+                    <div className="cart-cg-bar">
+                      <div
+                        className="cart-cg-fill"
+                        style={{ width: `${Math.min(100, Math.round((cartTotalQuantity / freeGiftMinQty) * 100))}%` }}
+                      />
+                    </div>
+
+                    {isFreeGiftUnlocked && selectedFreeGift && (
+                      <div className="cart-cg-gift-card">
+                        <img
+                          src={selectedFreeGift.image_url || selectedFreeGift.image || '/logo.jpg'}
+                          alt={selectedFreeGift.name}
+                          onError={(e) => { e.currentTarget.src = '/logo.jpg'; }}
+                        />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div className="cart-cg-gift-label">🎄 BRINDE GRÁTIS INCLUÍDO</div>
+                          <div className="cart-cg-gift-name">{selectedFreeGift.name}</div>
+                          {eligibleFreeGifts.length > 1 && (
+                            <select
+                              value={selectedFreeGift.id}
+                              onChange={(e) => setSelectedFreeGiftId(e.target.value)}
+                              className="cart-cg-gift-select"
+                              aria-label="Escolher Presente Grátis"
+                            >
+                              {eligibleFreeGifts.map(g => (
+                                <option key={g.id} value={g.id}>
+                                  Trocar brinde: {g.name.slice(0, 36)}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                        </div>
+                        <span className="cart-cg-free-badge">GRÁTIS</span>
+                      </div>
+                    )}
+                  </div>
+
                   {cart.map(rawItem => {
                     const item = getTranslatedProduct(rawItem, lang);
                     const itemPrice = getEffectivePrice(item);
@@ -470,20 +555,42 @@ export default function StoreDrawers() {
                     );
                   })}
 
-                  {/* Cupom de Desconto */}
-                  <form onSubmit={handleApplyCoupon} style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
-                    <input
-                      type="text"
-                      placeholder={t('couponPlaceholder')}
-                      className="form-input"
-                      value={coupon}
-                      onChange={e => setCoupon(e.target.value)}
-                      style={{ flex: 1 }}
-                    />
-                    <button type="submit" className="nav-btn" style={{ padding: '8px 16px' }}>
-                      {t('apply')}
-                    </button>
-                  </form>
+                  {/* Cupom de Desconto (Inclui Roda da Sorte de Natal) */}
+                  <div className="cart-coupon-box">
+                    <form onSubmit={handleApplyCoupon} style={{ display: 'flex', gap: '8px' }}>
+                      <input
+                        type="text"
+                        placeholder="Cupão (ex: NATAL5)"
+                        className="form-input"
+                        value={coupon}
+                        onChange={e => setCoupon(e.target.value.toUpperCase())}
+                        style={{ flex: 1, textTransform: 'uppercase', fontWeight: 700 }}
+                      />
+                      <button type="submit" className="nav-btn nav-btn-orange" style={{ padding: '8px 14px' }}>
+                        {t('apply')}
+                      </button>
+                    </form>
+
+                    {appliedCouponCode && appliedDiscount > 0 ? (
+                      <div className="cart-coupon-active-pill">
+                        <span>🎄 Cupão <strong>{appliedCouponCode}</strong> activo (-{Math.round(appliedDiscount * 100)}%)</span>
+                        <button type="button" onClick={removeCoupon} title="Remover cupão">
+                          <X size={14} />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className="cart-wheel-shortcut"
+                        onClick={() => {
+                          setIsCartOpen(false);
+                          setIsPrizeWheelOpen(true);
+                        }}
+                      >
+                        🎡 Não tem cupão? <strong>Gire a Roda de Natal e ganhe agora!</strong>
+                      </button>
+                    )}
+                  </div>
                 </>
               )}
             </div>
@@ -495,9 +602,15 @@ export default function StoreDrawers() {
                   <span>{formatPriceKz(subtotal, lang)}</span>
                 </div>
                 {appliedDiscount > 0 && (
-                  <div className="cart-summary-row" style={{ color: 'var(--accent-green)' }}>
-                    <span>{t('couponDiscount')}:</span>
+                  <div className="cart-summary-row" style={{ color: 'var(--accent-green)', fontWeight: 700 }}>
+                    <span>🎄 {t('couponDiscount')} ({appliedCouponCode || `${Math.round(appliedDiscount * 100)}%`}):</span>
                     <span>-{formatPriceKz(discountAmount, lang)}</span>
+                  </div>
+                )}
+                {isFreeGiftUnlocked && selectedFreeGift && (
+                  <div className="cart-summary-row" style={{ color: '#16A34A', fontWeight: 700 }}>
+                    <span>🎁 Presente Grátis de Natal:</span>
+                    <span>0 Kz (GRÁTIS)</span>
                   </div>
                 )}
                 <div className="cart-summary-row">
