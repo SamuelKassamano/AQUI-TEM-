@@ -200,7 +200,7 @@ export default function ProductPage() {
         }}
       />
 
-      <div style={{ maxWidth: '1120px', margin: '0 auto', padding: '24px 16px 48px' }}>
+      <div className="product-page-container" style={{ maxWidth: '1120px', margin: '0 auto', padding: '20px 14px 48px', width: '100%', boxSizing: 'border-box', overflowX: 'clip' }}>
         {/* Breadcrumb Trail */}
         <nav style={{ marginBottom: '18px', fontSize: '0.85rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <Link to="/" style={{ color: 'var(--primary-orange)', fontWeight: 700, textDecoration: 'none' }}>Início</Link>
@@ -468,9 +468,8 @@ export default function ProductPage() {
             </div>
           </div>
 
-          {/* Description, Specs & Social Proof — Layout Compacto e Elegante */}
+          {/* Descrição Curta & Elegante (dentro do card do produto) */}
           <div className="modal-product-extra product-extra-compact">
-            {/* Descrição Curta & Elegante */}
             <div className="modal-desc-card product-desc-compact">
               <div className="product-compact-header">
                 <div className="modal-section-subtitle" style={{ marginBottom: 0 }}>
@@ -513,71 +512,10 @@ export default function ProductPage() {
                 </div>
               )}
             </div>
-
-            {/* Provas Sociais — Compactas e bem ajustadas */}
-            <div className="modal-social-proof-box product-sp-compact">
-              <div className="product-compact-header" style={{ marginBottom: '10px' }}>
-                <div className="modal-section-subtitle" style={{ marginBottom: 0 }}>
-                  <Award size={15} color="var(--primary-orange)" />
-                  <span>{lang === 'en' ? 'Customer Reviews' : 'Provas Sociais'}</span>
-                </div>
-                <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
-                  <span className="product-sp-mini-pill green">
-                    👍 {productReviews[0]?.satisfactionRate || (product.rating ? Math.round((product.rating / 5) * 100) : 98)}%
-                  </span>
-                  <span className="product-sp-mini-pill">
-                    ★ {product.rating || 4.9} ({product.reviews_count ?? product.reviewsCount ?? 32})
-                  </span>
-                </div>
-              </div>
-
-              <div className="product-reviews-compact-strip">
-                {productReviews.map(review => (
-                  <div key={review.id} className="compact-review-card">
-                    <div className="compact-review-top">
-                      <img
-                        src={review.avatar}
-                        alt={review.name}
-                        referrerPolicy="no-referrer"
-                        className="compact-review-avatar"
-                      />
-                      <div style={{ minWidth: 0, flex: 1 }}>
-                        <div className="compact-review-name">
-                          <span>{review.name}</span>
-                          {review.verified && (
-                            <span className="compact-review-verified">
-                              <CheckCircle size={10} /> {t('verified')}
-                            </span>
-                          )}
-                        </div>
-                        <div className="compact-review-meta">
-                          <MapPin size={10} color="var(--primary-orange)" /> {review.location} • {review.date}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="compact-review-stars">
-                      {[...Array(review.rating || 5)].map((_, idx) => (
-                        <Star key={idx} size={11} fill="#FFB800" color="#FFB800" />
-                      ))}
-                    </div>
-
-                    <p className="compact-review-comment">
-                      "{review.comment}"
-                    </p>
-
-                    <div className="compact-review-footer">
-                      <span><ThumbsUp size={10} color="var(--primary-orange)" /> {review.likes || 25}</span>
-                      <span style={{ color: '#16A34A', fontWeight: 700 }}><ShieldCheck size={10} /> {t('securePurchase')}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
           </div>
         </section>
 
-        {/* Related Products Section — 3 lado a lado na mesma linha + deslizar para ver mais */}
+        {/* 1º — Produtos Relacionados (3 lado a lado na mesma linha + deslizar para ver mais) */}
         {relatedProducts.length > 0 && (
           <section className="related-products-section">
             <div className="related-section-bar">
@@ -640,6 +578,72 @@ export default function ProductPage() {
                   </div>
                 );
               })}
+            </div>
+          </section>
+        )}
+
+        {/* 2º — Provas Sociais (abaixo dos Produtos Relacionados, 100% ajustadas à tela sem overflow) */}
+        {productReviews.length > 0 && (
+          <section className="product-social-proof-section">
+            <div className="product-sp-compact">
+              <div className="product-compact-header product-sp-compact-header">
+                <div className="modal-section-subtitle" style={{ marginBottom: 0 }}>
+                  <Award size={15} color="var(--primary-orange)" />
+                  <span>{lang === 'en' ? 'Customer Reviews' : 'Provas Sociais'}</span>
+                </div>
+                <div className="product-sp-pills-row">
+                  <span className="product-sp-mini-pill green">
+                    👍 {productReviews[0]?.satisfactionRate || (product.rating ? Math.round((product.rating / 5) * 100) : 98)}% {lang === 'en' ? 'Approved' : 'Aprovação'}
+                  </span>
+                  <span className="product-sp-mini-pill">
+                    ★ {product.rating || 4.9} ({product.reviews_count ?? product.reviewsCount ?? 32})
+                  </span>
+                </div>
+              </div>
+
+              <div className="product-reviews-compact-grid">
+                {productReviews.map(review => (
+                  <article key={review.id} className="compact-review-card">
+                    <div className="compact-review-top">
+                      <img
+                        src={review.avatar}
+                        alt={review.name}
+                        referrerPolicy="no-referrer"
+                        className="compact-review-avatar"
+                      />
+                      <div className="compact-review-identity">
+                        <div className="compact-review-name">
+                          <span className="compact-review-author">{review.name}</span>
+                          {review.verified && (
+                            <span className="compact-review-verified">
+                              <CheckCircle size={10} /> {t('verified')}
+                            </span>
+                          )}
+                        </div>
+                        <div className="compact-review-meta">
+                          <MapPin size={10} color="var(--primary-orange)" style={{ flexShrink: 0 }} />
+                          <span>{review.location} • {review.date}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="compact-review-stars">
+                      {[...Array(review.rating || 5)].map((_, idx) => (
+                        <Star key={idx} size={11} fill="#FFB800" color="#FFB800" />
+                      ))}
+                    </div>
+
+                    <p className="compact-review-comment">
+                      "{review.comment}"
+                    </p>
+
+                    <div className="compact-review-footer">
+                      <span><ThumbsUp size={10} color="var(--primary-orange)" /> {review.likes || 25}</span>
+                      <span className="compact-review-secure"><ShieldCheck size={10} /> {t('securePurchase')}</span>
+                    </div>
+                  </article>
+                ))}
+              </div>
             </div>
           </section>
         )}
