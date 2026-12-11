@@ -5,6 +5,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useStore } from '../context/StoreContext';
 import { createSlug } from '../utils/slug';
 import { trackProductView } from '../utils/pixelRetargeting';
+import { getFreeGiftForProduct } from '../utils/productGift';
 
 
 export default function ProductCard({ product, onQuickView }) {
@@ -23,6 +24,7 @@ export default function ProductCard({ product, onQuickView }) {
   const isOutOfStock = Number(product.stock) <= 0;
   const isFav = isInWishlist(product.id);
   const productSlug = product.slug || createSlug(product.name);
+  const freeGift = !isOutOfStock ? getFreeGiftForProduct(product, effectivePrice) : null;
 
   return (
     <div className="product-card christmas-product-card">
@@ -64,7 +66,7 @@ export default function ProductCard({ product, onQuickView }) {
 
       <Link
         to={`/produto/${productSlug}`}
-        className={`product-img-wrapper${product.whiteBg ? ' white-bg' : ''}${product.orangeBg ? ' orange-bg' : ''}`}
+        className={`product-img-wrapper${product.whiteBg ? ' white-bg' : ''}${product.orangeBg ? ' orange-bg' : ''}${freeGift ? ' has-gift-window' : ''}`}
         onClick={() => trackProductView(product.name, effectivePrice)}
         style={{ textDecoration: 'none' }}
       >
@@ -72,6 +74,7 @@ export default function ProductCard({ product, onQuickView }) {
           key={product.image_url || product.image}
           src={product.image_url || product.image || '/logo.jpg'}
           alt={product.name}
+          className={freeGift ? 'product-main-img-with-gift' : undefined}
           onError={(e) => {
             if (product.fallbackImage && e.currentTarget.src !== product.fallbackImage) {
               e.currentTarget.src = product.fallbackImage;
@@ -84,6 +87,19 @@ export default function ProductCard({ product, onQuickView }) {
             }
           }}
         />
+
+        {freeGift && (
+          <div className="product-gift-mini-window" title={`Brinde Grátis incluído: ${freeGift.name}`}>
+            <span className="product-gift-plus-dot" aria-hidden="true">+</span>
+            <img
+              src={freeGift.image}
+              alt={freeGift.name}
+              className="product-gift-mini-img"
+              onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/logo.jpg'; }}
+            />
+            <span className="product-gift-tag-pill">🎁 BRINDE</span>
+          </div>
+        )}
       </Link>
 
       <div className="product-body">

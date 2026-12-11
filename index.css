@@ -5822,3 +5822,254 @@ a {
     border-radius: 7px;
   }
 }
+
+/* ========================================================================= */
+/* JANELA PEQUENA DE BRINDE (TODOS OS PRODUTOS ACIMA DE 45.000 KZ)           */
+/* ========================================================================= */
+.product-img-wrapper.has-gift-window {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-right: 10px;
+}
+
+.product-main-img-with-gift {
+  max-width: 64% !important;
+  max-height: 100%;
+  object-fit: contain;
+  flex-shrink: 1;
+}
+
+.product-gift-mini-window {
+  position: relative;
+  width: 72px;
+  min-width: 68px;
+  padding: 6px 5px 5px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #FFFDF7 0%, #ECFDF5 100%);
+  border: 1.5px solid #16A34A;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.18);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  flex-shrink: 0;
+  align-self: flex-end;
+  margin-bottom: 4px;
+  z-index: 3;
+}
+
+.product-gift-plus-dot {
+  position: absolute;
+  left: -9px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #16A34A;
+  color: #FFFFFF;
+  font-size: 0.78rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(22, 163, 74, 0.35);
+  line-height: 1;
+}
+
+.product-gift-mini-img {
+  width: 44px !important;
+  height: 44px !important;
+  max-width: 44px !important;
+  max-height: 44px !important;
+  object-fit: contain !important;
+  border-radius: 6px;
+  background: #FFFFFF;
+  padding: 2px;
+}
+
+.product-gift-tag-pill {
+  background: linear-gradient(135deg, #16A34A, #15803D);
+  color: #FFFFFF;
+  font-size: 0.56rem;
+  font-weight: 900;
+  letter-spacing: 0.35px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  line-height: 1.1;
+  white-space: nowrap;
+  box-shadow: 0 2px 5px rgba(22, 163, 74, 0.28);
+}
+
+/* Janela de Brinde na Página de Produto */
+.product-page-main-img-with-gift {
+  max-width: 72% !important;
+}
+
+.product-page-gift-window {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 96px;
+  padding: 8px 6px 6px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #ECFDF5 100%);
+  border: 2px solid #16A34A;
+  box-shadow: 0 8px 20px rgba(22, 163, 74, 0.22);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  z-index: 6;
+}
+
+.product-page-gift-img {
+  width: 56px !important;
+  height: 56px !important;
+  max-width: 56px !important;
+  max-height: 56px !important;
+  object-fit: contain !important;
+  background: #FFFFFF;
+  border-radius: 8px;
+  padding: 2px;
+}
+
+.product-page-gift-caption {
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #065F46;
+  text-align: center;
+  line-height: 1.15;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.product-page-gift-price-banner {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: rgba(22, 163, 74, 0.12);
+  border: 1px solid rgba(22, 163, 74, 0.3);
+  color: #15803D;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+/* Mini janela de brinde nos Produtos Relacionados 3x1 */
+.related-slide-img-wrap.has-mini-gift {
+  position: relative;
+  justify-content: flex-start;
+  padding-right: 4px;
+}
+
+.related-main-img-with-gift {
+  max-width: 62% !important;
+}
+
+.related-gift-mini-window {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 44px;
+  padding: 3px;
+  border-radius: 8px;
+  background: #ECFDF5;
+  border: 1.2px solid #16A34A;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  box-shadow: 0 2px 6px rgba(22, 163, 74, 0.18);
+}
+
+.related-gift-mini-window img {
+  width: 26px !important;
+  height: 26px !important;
+  object-fit: contain;
+  background: #FFFFFF;
+  border-radius: 4px;
+}
+
+.related-gift-mini-window span {
+  background: #16A34A;
+  color: #FFFFFF;
+  font-size: 0.45rem;
+  font-weight: 900;
+  padding: 1px 4px;
+  border-radius: 999px;
+  line-height: 1.1;
+}
+
+@media (max-width: 640px) {
+  .product-img-wrapper.has-gift-window {
+    padding-right: 6px;
+    gap: 4px;
+  }
+
+  .product-main-img-with-gift {
+    max-width: 60% !important;
+  }
+
+  .product-gift-mini-window {
+    width: 56px;
+    min-width: 54px;
+    padding: 4px 3px 4px;
+    border-radius: 9px;
+  }
+
+  .product-gift-plus-dot {
+    width: 15px;
+    height: 15px;
+    left: -7px;
+    font-size: 0.68rem;
+  }
+
+  .product-gift-mini-img {
+    width: 34px !important;
+    height: 34px !important;
+    max-width: 34px !important;
+    max-height: 34px !important;
+  }
+
+  .product-gift-tag-pill {
+    font-size: 0.48rem;
+    padding: 1.5px 4px;
+  }
+
+  .product-page-gift-window {
+    width: 82px;
+    right: 8px;
+    bottom: 8px;
+    padding: 6px 5px 5px;
+  }
+
+  .product-page-gift-img {
+    width: 44px !important;
+    height: 44px !important;
+    max-width: 44px !important;
+    max-height: 44px !important;
+  }
+
+  .related-gift-mini-window {
+    width: 34px;
+    right: 3px;
+    bottom: 3px;
+    padding: 2px;
+  }
+
+  .related-gift-mini-window img {
+    width: 20px !important;
+    height: 20px !important;
+  }
+
+  .related-gift-mini-window span {
+    font-size: 0.4rem;
+    padding: 1px 3px;
+  }
+}

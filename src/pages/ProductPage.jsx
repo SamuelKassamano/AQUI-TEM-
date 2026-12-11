@@ -21,6 +21,7 @@ import {
 import { createProductStructuredData, createBreadcrumbStructuredData } from '../seo/structuredData';
 import { createSlug } from '../utils/slug';
 import { getTranslatedProduct, getProductTestimonials, getTranslatedCategory } from '../utils/productTranslations';
+import { getFreeGiftForProduct } from '../utils/productGift';
 import { useStore } from '../context/StoreContext';
 import { useLanguage } from '../context/LanguageContext';
 import Layout from '../components/Layout';
@@ -169,6 +170,7 @@ export default function ProductPage() {
   const effectivePrice = getEffectivePrice(product);
   const previousPrice = getPreviousPrice(product);
   const isFav = isInWishlist(product.id);
+  const freeGift = Number(product.stock) > 0 ? getFreeGiftForProduct(product, effectivePrice) : null;
   const productSchema = createProductStructuredData(product);
   const breadcrumbSchema = createBreadcrumbStructuredData(product);
   const productReviews = getProductTestimonials(product, lang);
@@ -280,6 +282,7 @@ export default function ProductPage() {
                   key={mainImage}
                   src={mainImage}
                   alt={product.name}
+                  className={freeGift ? 'product-page-main-img-with-gift' : undefined}
                   onError={(e) => {
                     if (product.fallbackImage && e.currentTarget.src !== product.fallbackImage) {
                       e.currentTarget.src = product.fallbackImage;
@@ -291,6 +294,20 @@ export default function ProductPage() {
                     }
                   }}
                 />
+
+                {freeGift && (
+                  <div className="product-page-gift-window" title={`Brinde Grátis incluído: ${freeGift.name}`}>
+                    <span className="product-gift-plus-dot" aria-hidden="true">+</span>
+                    <img
+                      src={freeGift.image}
+                      alt={freeGift.name}
+                      className="product-page-gift-img"
+                      onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/logo.jpg'; }}
+                    />
+                    <span className="product-gift-tag-pill">🎁 BRINDE</span>
+                    <span className="product-page-gift-caption">{freeGift.shortName}</span>
+                  </div>
+                )}
               </div>
 
               {galleryImages.length > 1 && (
@@ -369,6 +386,11 @@ export default function ProductPage() {
                 {effectivePrice > 0 && (
                   <div className="pix-price">
                     ⚡ {formatPriceKz(effectivePrice * 0.9, lang)} {t('cashDiscount')}
+                  </div>
+                )}
+                {freeGift && (
+                  <div className="product-page-gift-price-banner">
+                    🎁 <strong>BRINDE GRÁTIS INCLUÍDO:</strong> {freeGift.name}
                   </div>
                 )}
               </div>
@@ -534,14 +556,16 @@ export default function ProductPage() {
                 const relPrice = getEffectivePrice(rel);
                 const relPrev = getPreviousPrice(rel);
                 const relSlug = rel.slug || createSlug(rel.name);
+                const relGift = Number(rel.stock) > 0 ? getFreeGiftForProduct(rel, relPrice) : null;
 
                 return (
                   <div key={rel.id} className="related-slide-card">
-                    <Link to={`/produto/${relSlug}`} className="related-slide-img-wrap">
+                    <Link to={`/produto/${relSlug}`} className={`related-slide-img-wrap${relGift ? ' has-mini-gift' : ''}`}>
                       <img
                         key={rel.image_url || rel.image}
                         src={rel.image_url || rel.image}
                         alt={rel.name}
+                        className={relGift ? 'related-main-img-with-gift' : undefined}
                         onError={(e) => {
                           if (rel.fallbackImage && e.currentTarget.src !== rel.fallbackImage) {
                             e.currentTarget.src = rel.fallbackImage;
@@ -553,6 +577,12 @@ export default function ProductPage() {
                           }
                         }}
                       />
+                      {relGift && (
+                        <div className="related-gift-mini-window" title={`Brinde: ${relGift.name}`}>
+                          <img src={relGift.image} alt={relGift.name} />
+                          <span>BRINDE</span>
+                        </div>
+                      )}
                     </Link>
 
                     <div className="related-slide-body">

@@ -39,6 +39,7 @@ import {
 } from 'lucide-react';
 import { CATEGORIES, ADVANTAGES, HERO_BANNER_FALLBACK, HERO_COVER_IMAGES } from './data/products';
 import { PRODUCT_VIDEOS } from './src/data/videos';
+import { getFreeGiftForProduct } from './src/utils/productGift';
 
 import SocialProofModal from './src/components/SocialProofModal';
 import VideosModal from './src/components/VideosModal';
@@ -799,6 +800,7 @@ export default function App() {
                 const isOutOfStock = Number(product.stock) <= 0;
                 const isFav = isInWishlist(product.id);
                 const productSlug = product.slug || createSlug(product.name);
+                const freeGift = !isOutOfStock ? getFreeGiftForProduct(product, effectivePrice) : null;
 
                 return (
                   <div key={product.id} className="product-card christmas-product-card">
@@ -840,7 +842,7 @@ export default function App() {
 
                     <Link
                       to={`/produto/${productSlug}`}
-                      className={`product-img-wrapper${product.whiteBg ? ' white-bg' : ''}${product.orangeBg ? ' orange-bg' : ''}`}
+                      className={`product-img-wrapper${product.whiteBg ? ' white-bg' : ''}${product.orangeBg ? ' orange-bg' : ''}${freeGift ? ' has-gift-window' : ''}`}
                       onClick={() => trackProductView(product.name, effectivePrice)}
                       style={{ textDecoration: 'none' }}
                     >
@@ -848,6 +850,7 @@ export default function App() {
                         key={product.image_url || product.image}
                         src={product.image_url || product.image}
                         alt={product.name}
+                        className={freeGift ? 'product-main-img-with-gift' : undefined}
                         onError={(e) => {
                           if (product.fallbackImage && e.currentTarget.src !== product.fallbackImage) {
                             e.currentTarget.src = product.fallbackImage;
@@ -859,6 +862,19 @@ export default function App() {
                           }
                         }}
                       />
+
+                      {freeGift && (
+                        <div className="product-gift-mini-window" title={`Brinde Grátis incluído: ${freeGift.name}`}>
+                          <span className="product-gift-plus-dot" aria-hidden="true">+</span>
+                          <img
+                            src={freeGift.image}
+                            alt={freeGift.name}
+                            className="product-gift-mini-img"
+                            onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/logo.jpg'; }}
+                          />
+                          <span className="product-gift-tag-pill">🎁 BRINDE</span>
+                        </div>
+                      )}
                     </Link>
 
                     <div className="product-body">
