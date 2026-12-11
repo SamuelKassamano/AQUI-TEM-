@@ -352,26 +352,46 @@ export function normalizeProduct(raw, index = 0) {
       ? Number(oldPriceRaw)
       : null;
 
+  // Actualizações oficiais de preço para registos existentes no Supabase (sem bloquear edições futuras do Admin)
+  const STALE_DB_PRICE_UPDATES = {
+    '97faa0b5-d825-4e52-beb9-4bd70695e0bd': { stalePrices: [44400, 52000], newPrice: 49350 }, // BOOM POP PRO
+    '3a1373b1-f09f-491e-ae85-8695398ac32a': { stalePrices: [22200, 27000, 20000, 24000], newPrice: 45150 }, // Fones TWS Oraimo
+    '4507bef1-9541-4f0e-adb1-e2f56dd7e9d4': { stalePrices: [27000, 33000], newPrice: 14300 }, // Hub USB-C Oraimo Smart 7 em 1
+    '8de6d8ba-ea92-4951-abd4-282acdb2f250': { stalePrices: [78000, 92000], newPrice: 83000 }  // NUTRIFRY S1 ULTRA 6L
+  };
+
+  const staleRule = raw.id ? STALE_DB_PRICE_UPDATES[String(raw.id).trim()] : null;
+  const currentEffectiveDbPrice = Math.round(sale_price || price || 0);
+  const shouldApplyPriceUpdate = Boolean(
+    isSupabaseRow && staleRule && staleRule.stalePrices.includes(currentEffectiveDbPrice)
+  );
+
   // Keep existing real prices (> 100 Kz) untouched; only replace missing/placeholder prices (<= 100 Kz) with supplier + 20%
-  const resolvedPrice = (isSupabaseRow && Number.isFinite(price) && price > 100)
-    ? price
-    : official?.regularPrice
-      ? official.regularPrice
-      : Number.isFinite(price) && price > 100
-        ? price
-        : (baseMatch?.price || 10000);
+  const resolvedPrice = shouldApplyPriceUpdate
+    ? staleRule.newPrice
+    : (isSupabaseRow && Number.isFinite(price) && price > 100)
+      ? price
+      : official?.regularPrice
+        ? official.regularPrice
+        : Number.isFinite(price) && price > 100
+          ? price
+          : (baseMatch?.price || 10000);
 
-  const resolvedSalePrice = (isSupabaseRow && sale_price !== null && sale_price > 100)
-    ? sale_price
-    : official?.calculatedSalePrice
-      ? official.calculatedSalePrice
-      : sale_price;
+  const resolvedSalePrice = shouldApplyPriceUpdate
+    ? staleRule.newPrice
+    : (isSupabaseRow && sale_price !== null && sale_price > 100)
+      ? sale_price
+      : official?.calculatedSalePrice
+        ? official.calculatedSalePrice
+        : sale_price;
 
-  const resolvedOldPrice = (isSupabaseRow && old_price !== null && old_price > 100)
-    ? old_price
-    : official?.regularPrice
-      ? official.regularPrice
-      : old_price;
+  const resolvedOldPrice = shouldApplyPriceUpdate
+    ? null
+    : (isSupabaseRow && old_price !== null && old_price > 100)
+      ? old_price
+      : official?.regularPrice
+        ? official.regularPrice
+        : old_price;
 
   const totalCostKz = official?.totalCostKz || Math.round((resolvedSalePrice || resolvedPrice) / 1.2);
   const shippingKz = official?.shippingKz || 3500;
