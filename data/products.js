@@ -3974,6 +3974,66 @@ export const PRODUCTS = [
     "specs": ["Ecrã a cores Full Touch", "Monitorização Cardíaca e Sono", "Notificações e Chamadas BT", "Vários modos desportivos", "Design resistente à água"],
     "seoTitle": "Oraimo Watch 6N OSW-8000N Smartwatch Full Touch | AQUI TEM ANGOLA",
     "seoDescription": "Smartwatch Oraimo Watch 6N OSW-8000N com ecrã a cores Full Touch por 18.500 Kz na AQUI TEM Angola."
+  },
+  {
+    "id": "e16c0001-4b90-4a11-9e01-000011010001",
+    "supabaseId": "e16c0001-4b90-4a11-9e01-000011010001",
+    "created_at": "2026-12-16T20:20:00.000Z",
+    "isNewAddition": true,
+    "whiteBg": true,
+    "name": "Ventoinha de Mesa Taurus Greco 16 (FA1101) Branca — 40cm 45W",
+    "slug": "ventoinha-mesa-taurus-greco-16-fa1101-branca",
+    "slugAliases": [
+      "taurus-fan-tau-greco-16-fa1101-mesa-branca",
+      "taurus-greco-16-fa1101",
+      "ventoinha-taurus-greco-16"
+    ],
+    "sku": "TAU-FA1101",
+    "brand": "Taurus",
+    "category": "Eletrodomésticos",
+    "stock": 15,
+    "active": true,
+    "price": 38170,
+    "sale_price": 38170,
+    "old_price": null,
+    "rating": 4.9,
+    "reviews_count": 29,
+    "badge": "CLIMATIZAÇÃO",
+    "image_url": "/products/taurus-greco-16-fa1101.png",
+    "image": "/products/taurus-greco-16-fa1101.png",
+    "fallbackImage": "/products/taurus-greco-16-fa1101.png",
+    "images": ["/products/taurus-greco-16-fa1101.png"],
+    "description": "Ventoinha de mesa Taurus Greco 16 (FA1101) em acabamento branco elegante, ideal para quartos, salas e escritórios em Angola. Com 45W de potência, hélice de 40 cm (3 pás), 3 velocidades ajustáveis, oscilação automática para distribuição uniforme do ar, cabeça inclinável, grelha protetora de segurança e base estável antiderrapante.",
+    "specs": [
+      "Potência: 45W (baixo consumo)",
+      "Diâmetro 40 cm (3 pás)",
+      "3 velocidades ajustáveis",
+      "Oscilação automática + inclinação regulável",
+      "Base antiderrapante com pega de transporte"
+    ],
+    "highlights": [
+      "Ventilação potente e silenciosa de 45W com 3 pás de 40 cm",
+      "3 níveis de velocidade para ajustar a intensidade do vento",
+      "Sistema de oscilação automática para refrescar toda a divisão",
+      "Grelha de proteção de segurança e base estável antiderrapante",
+      "Entrega rápida em Luanda e províncias de Angola"
+    ],
+    "specifications": {
+      "Marca": "Taurus",
+      "Modelo": "Greco 16 (FA1101)",
+      "Tipo": "Ventoinha de Mesa",
+      "Cor": "Branca",
+      "Potência": "45W",
+      "Diâmetro": "40 cm (3 pás)",
+      "Velocidades": "3 níveis",
+      "Oscilação": "Automática + cabeça inclinável"
+    },
+    "packageContent": [
+      "1 Ventoinha de Mesa Taurus Greco 16 (FA1101) Branca",
+      "1 Manual de instruções e certificado de garantia"
+    ],
+    "seoTitle": "Ventoinha de Mesa Taurus Greco 16 FA1101 Branca 40cm | AQUI TEM ANGOLA",
+    "seoDescription": "Compre a Ventoinha de Mesa Taurus Greco 16 FA1101 Branca 45W 40cm com 3 velocidades por 38.170 Kz na AQUI TEM Angola."
   }
 ];
 
