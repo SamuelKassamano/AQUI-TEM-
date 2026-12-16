@@ -919,7 +919,7 @@ export default function CheckoutPage() {
                       <div style={{ display: 'flex', gap: '8px' }}>
                         <input
                           type="text"
-                          placeholder="Digite o código (ex: NATAL5)"
+                          placeholder="Digite o código (ex: NATAL1)"
                           className="form-input"
                           value={coupon}
                           onChange={(e) => setCoupon(e.target.value.toUpperCase())}

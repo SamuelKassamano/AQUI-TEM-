@@ -575,7 +575,7 @@ export default function StoreDrawers() {
                     <form onSubmit={handleApplyCoupon} style={{ display: 'flex', gap: '8px' }}>
                       <input
                         type="text"
-                        placeholder="Cupão (ex: NATAL5)"
+                        placeholder="Cupão (ex: NATAL1)"
                         className="form-input"
                         value={coupon}
                         onChange={e => setCoupon(e.target.value.toUpperCase())}

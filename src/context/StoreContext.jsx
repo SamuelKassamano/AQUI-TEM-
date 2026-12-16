@@ -27,11 +27,17 @@ const FREE_GIFT_STORAGE_KEY = 'aquitem_christmas_gift_v1';
 export const CHRISTMAS_FREE_GIFT_MIN_QTY = 3;
 
 export const VALID_COUPONS = {
+  NATAL1: {
+    code: 'NATAL1',
+    discount: 0.01,
+    label: '1% OFF — Roda de Natal',
+    description: 'Cupão Especial da Roda de Natal AQUI TEM (1% de desconto)'
+  },
   NATAL5: {
     code: 'NATAL5',
-    discount: 0.05,
-    label: '5% OFF — Roda de Natal',
-    description: 'Cupão Especial da Roda de Natal AQUI TEM (5% de desconto)'
+    discount: 0.01,
+    label: '1% OFF — Roda de Natal',
+    description: 'Cupão Especial da Roda de Natal AQUI TEM (1% de desconto)'
   },
   NATAL10: {
     code: 'NATAL10',

@@ -331,15 +331,152 @@ export function getTranslatedTestimonial(testimonial, lang) {
   };
 }
 
+const ANGOLAN_REVIEWERS = [
+  { name: 'Carlos Domingos', location: 'Luanda — Talatona', avatar: 'https://i.pravatar.cc/100?img=11', date: 'Há 2 dias', likes: 34 },
+  { name: 'Beatriz Manuel', location: 'Luanda — Kilamba', avatar: 'https://i.pravatar.cc/100?img=5', date: 'Há 4 dias', likes: 29 },
+  { name: 'João António', location: 'Luanda — Maianga', avatar: 'https://i.pravatar.cc/100?img=12', date: 'Há 1 semana', likes: 41 },
+  { name: 'Nádia Fernandes', location: 'Luanda — Nova Vida', avatar: 'https://i.pravatar.cc/100?img=9', date: 'Há 3 dias', likes: 27 },
+  { name: 'Pedro Mateus', location: 'Benguela — Centro', avatar: 'https://i.pravatar.cc/100?img=14', date: 'Há 5 dias', likes: 22 },
+  { name: 'Sónia Gaspar', location: 'Luanda — Morro Bento', avatar: 'https://i.pravatar.cc/100?img=16', date: 'Há 6 dias', likes: 31 },
+  { name: 'Hélder Paulo', location: 'Luanda — Benfica', avatar: 'https://i.pravatar.cc/100?img=13', date: 'Há 1 semana', likes: 38 },
+  { name: 'Cláudia Miguel', location: 'Lobito — Restinga', avatar: 'https://i.pravatar.cc/100?img=20', date: 'Há 9 dias', likes: 24 },
+  { name: 'Rui Bernardo', location: 'Luanda — Mutamba', avatar: 'https://i.pravatar.cc/100?img=15', date: 'Há 3 dias', likes: 36 },
+  { name: 'Inês Teixeira', location: 'Huambo — Cidade Alta', avatar: 'https://i.pravatar.cc/100?img=23', date: 'Há 2 semanas', likes: 19 }
+];
+
+function buildProductSpecificTestimonials(product, lang = 'pt') {
+  const prodName = String(product.name || 'Produto AQUI TEM').trim();
+  const shortName = prodName.length > 64 ? prodName.slice(0, 61).trim() + '...' : prodName;
+  const hay = `${prodName} ${product.category || ''} ${product.brand || ''}`.toLowerCase();
+
+  const seedStr = String(product.id || product.slug || prodName);
+  let hash = 0;
+  for (let i = 0; i < seedStr.length; i++) {
+    hash = (hash * 31 + seedStr.charCodeAt(i)) >>> 0;
+  }
+
+  let templatesPt = [];
+  let templatesEn = [];
+
+  if (/micro[\s-]?ondas|fritadeira|air\s?fryer|lavar\s?lo[iu]ça|cave\s?de\s?vinho|espremedor|juicer|ferro\s?de\s?engomar|ventoinha|fog[ãa]o|jarro|cafeteira|liquidificador/.test(hay)) {
+    templatesPt = [
+      `Comprei o ${shortName} aqui na AQUI TEM e superou as expectativas! Veio 100% selado na caixa original, funciona na perfeição e já facilitou muito o dia a dia cá em casa.`,
+      `Excelente desempenho do ${shortName}. Muito prático, silencioso e com acabamento de alta qualidade. A entrega chegou no prazo combinado e bem embalada.`,
+      `Recomendo totalmente o ${shortName}! Já estou a usar todos os dias e nota-se logo que é produto original. Atendimento rápido pelo WhatsApp.`
+    ];
+    templatesEn = [
+      `Bought the ${shortName} from AQUI TEM and it exceeded expectations! Arrived 100% factory sealed and works flawlessly every day at home.`,
+      `Great performance from the ${shortName}. Very practical, solid build quality, and delivered safely on schedule.`,
+      `Highly recommend the ${shortName}! Using it daily and you can immediately tell it is genuine. Fast support via WhatsApp.`
+    ];
+  } else if (/smartwatch|rel[óo]gio|band|pulseira/.test(hay)) {
+    templatesPt = [
+      `O ${shortName} é ainda mais bonito pessoalmente! O ecrã tem excelente brilho, sincronizou num instante com o meu telemóvel e a bateria dura vários dias.`,
+      `Muito satisfeito com o ${shortName}. Recebo todas as notificações e chamadas no pulso com clareza, e o acabamento é super confortável para usar o dia todo.`,
+      `Produto 100% original! O ${shortName} chegou lacrado com todos os acessórios. Vale cada Kwanza pela qualidade e garantia.`
+    ];
+    templatesEn = [
+      `The ${shortName} looks even better in person! Bright screen, instant phone pairing, and impressive multi-day battery life.`,
+      `Very happy with the ${shortName}. Clear notifications on my wrist and super comfortable for all-day wear.`,
+      `100% genuine product! The ${shortName} arrived factory sealed with all accessories. Worth every Kwanza.`
+    ];
+  } else if (/fone|auscultador|auricular|headphone|buds|open|coluna|speaker|microfone/.test(hay)) {
+    templatesPt = [
+      `Qualidade de som incrível no ${shortName}! Graves bem definidos, voz limpa nas chamadas e ligação estável sem falhas. Chegou super rápido.`,
+      `Uso o ${shortName} todos os dias no trabalho e nos treinos. Muito confortável, excelente autonomia e embalagem original selada.`,
+      `Valeu mesmo a pena comprar o ${shortName} na AQUI TEM. Áudio cristalino e entrega segura com acompanhamento do pedido.`
+    ];
+    templatesEn = [
+      `Amazing sound quality on the ${shortName}! Punchy bass, clear calls, and rock-solid connection. Fast delivery too.`,
+      `I use the ${shortName} daily for work and workouts. Super comfortable fit and genuine sealed packaging.`,
+      `Really glad I got the ${shortName} from AQUI TEM. Crisp audio and reliable delivery.`
+    ];
+  } else if (/dvr|nvr|c[âa]mar|camera|vigi|cctv|sensor|fechadura|rg59|webcam/.test(hay)) {
+    templatesPt = [
+      `Instalámos o ${shortName} e a imagem é super nítida tanto de dia como à noite! Equipamento robusto, original e fácil de configurar.`,
+      `Excelente investimento em segurança com o ${shortName}. Funciona de forma estável sem falhas e veio completo na caixa original.`,
+      `Comprei o ${shortName} para o meu negócio em Luanda e fiquei muito satisfeito. Entrega rápida e suporte técnico atencioso.`
+    ];
+    templatesEn = [
+      `Installed the ${shortName} and the video clarity is super sharp day and night! Solid genuine gear and easy setup.`,
+      `Great security investment with the ${shortName}. Stable performance and arrived complete in original packaging.`,
+      `Bought the ${shortName} for my business in Luanda and couldn't be happier. Fast delivery and helpful support.`
+    ];
+  } else if (/pos|terminal|scanner|impressora|plastificar|destruidora|contadora|glory|rato|mouse|teclado|caneta|mochila|hub|suporte|leitor/.test(hay)) {
+    templatesPt = [
+      `Equipamento de topo! O ${shortName} funciona com rapidez e precisão no nosso escritório. Chegou intacto, selado e pronto a trabalhar.`,
+      `O ${shortName} tem uma qualidade de construção excelente para uso diário intensivo. Atendimento profissional da AQUI TEM e entrega pontual.`,
+      `Já estamos a utilizar o ${shortName} todos os dias e o rendimento é impecável. Recomendo a quem procura material original e fiável em Angola.`
+    ];
+    templatesEn = [
+      `Top-notch equipment! The ${shortName} runs smoothly and accurately in our office. Arrived sealed and ready to work.`,
+      `The ${shortName} has solid build quality for heavy daily use. Professional service and timely delivery from AQUI TEM.`,
+      `Using the ${shortName} every day with flawless results. Recommended for genuine reliable gear in Angola.`
+    ];
+  } else if (/carregador|cabo|power\s?bank|extens[ãa]o|bloco|enrolador|tomada|transformador|lanterna/.test(hay)) {
+    templatesPt = [
+      `O ${shortName} é super fiável e resistente! Carrega/funciona com total estabilidade sem aquecer. Produto original selado de fábrica.`,
+      `Muito satisfeito com o ${shortName}. Material robusto de qualidade superior ao que se vê por aí, com entrega rápida aqui em Luanda.`,
+      `Comprei o ${shortName} e resolveu logo o que precisava no dia a dia. Excelente relação qualidade-preço na AQUI TEM!`
+    ];
+    templatesEn = [
+      `The ${shortName} is super reliable and sturdy! Stable performance without overheating. Genuine factory-sealed item.`,
+      `Very pleased with the ${shortName}. Superior build quality and fast delivery in Luanda.`,
+      `Got the ${shortName} and it works like a charm every day. Great value at AQUI TEM!`
+    ];
+  } else if (/secador|barbeador|aparador|manicure|unhas|calos|cabelo|tira\s?borbotos|difusor|aroma/.test(hay)) {
+    templatesPt = [
+      `Adorei o ${shortName}! Super prático, fácil de usar e dá resultados profissionais em minutos. Chegou selado e muito bem embalado.`,
+      `O ${shortName} tem ótima potência e acabamento muito bonito. Já recomendei a familiares porque vale mesmo a pena.`,
+      `Excelente compra! O ${shortName} cumpre tudo o que promete, é leve, resistente e foi entregue rapidamente em Luanda.`
+    ];
+    templatesEn = [
+      `Love the ${shortName}! Super practical, easy to use, and gives great results in minutes. Arrived sealed and well packed.`,
+      `The ${shortName} has great performance and sleek build. Already recommended it to family.`,
+      `Excellent purchase! The ${shortName} delivers as promised and arrived quickly in Luanda.`
+    ];
+  } else {
+    templatesPt = [
+      `Excelente qualidade do ${shortName}! Produto 100% original, veio lacrado na caixa e cumpre exactamente o anunciado. Recomendo a AQUI TEM!`,
+      `Muito satisfeito com a compra do ${shortName}. Funciona na perfeição desde o primeiro dia e a entrega em Luanda foi super rápida.`,
+      `Vale cada Kwanza! O ${shortName} tem óptimo acabamento e resistência. Atendimento atencioso e compra totalmente segura.`
+    ];
+    templatesEn = [
+      `Excellent quality on the ${shortName}! 100% genuine, factory sealed, and works exactly as described. Recommend AQUI TEM!`,
+      `Very satisfied with the ${shortName}. Works flawlessly from day one and delivery in Luanda was super fast.`,
+      `Worth every Kwanza! Great build quality on the ${shortName} and smooth customer service.`
+    ];
+  }
+
+  const chosenTemplates = lang === 'en' ? templatesEn : templatesPt;
+  const reviews = [];
+  for (let i = 0; i < 3; i++) {
+    const reviewer = ANGOLAN_REVIEWERS[(hash + i * 3) % ANGOLAN_REVIEWERS.length];
+    reviews.push({
+      id: `gen-${seedStr}-${i}`,
+      name: reviewer.name,
+      location: reviewer.location,
+      avatar: reviewer.avatar,
+      date: lang === 'en' ? `${2 + i * 3} days ago` : reviewer.date,
+      rating: 5,
+      verified: true,
+      product: prodName,
+      satisfactionRate: 98 + (i % 2),
+      likes: reviewer.likes + ((hash + i) % 9),
+      comment: chosenTemplates[i]
+    });
+  }
+  return reviews;
+}
+
 export function getProductTestimonials(product, lang = 'pt') {
   if (!product) return [];
 
   const rawId = String(product.id || product.supabaseId || '').toLowerCase().trim();
   const rawSlug = String(product.slug || '').toLowerCase().trim();
-  const rawName = String(product.name || '').toLowerCase().trim();
 
-  // 1. Direct match by productId or productSlug
-  let matched = TESTIMONIALS.filter(t => {
+  // 1. Apenas reutiliza avaliações manuais quando há correspondência EXACTA pelo ID ou slug do mesmo produto
+  const exactMatched = TESTIMONIALS.filter(t => {
     const tPid = String(t.productId || '').toLowerCase().trim();
     const tSlug = String(t.productSlug || '').toLowerCase().trim();
     if (rawId && tPid === rawId) return true;
@@ -347,77 +484,13 @@ export function getProductTestimonials(product, lang = 'pt') {
     return false;
   });
 
-  // 2. Keyword matching by product name or slug
-  if (matched.length === 0) {
-    if (rawName.includes('nova 2') || rawSlug.includes('nova-2') || rawName.includes('osw-814')) {
-      matched = TESTIMONIALS.filter(t => t.productId === '250bfc74-fc6b-4c1a-867e-984b33a0ab06');
-    } else if (rawName.includes('prisma') || rawSlug.includes('prisma')) {
-      matched = TESTIMONIALS.filter(t => t.productId === '46e7034d-6a7f-41de-a4d8-e883040645a4');
-    } else if (rawName.includes('1.8') || rawSlug.includes('18-bluetooth')) {
-      matched = TESTIMONIALS.filter(t => t.productId === 'd8f54944-7134-4d66-907e-4b134a091afc');
-    } else if (rawName.includes('boompop') || rawName.includes('boom pop') || rawSlug.includes('auscultadores-bluetooth')) {
-      matched = TESTIMONIALS.filter(t => t.productId === 'b1665cb5-f5fc-4ff4-8dbf-379aacc9794b');
-    } else if (rawName.includes('opensnap') || rawSlug.includes('opensnap') || rawName.includes('opn-371')) {
-      matched = TESTIMONIALS.filter(t => t.productId === 'ce68593d-3752-4dff-99a3-d28b4237d6a2');
-    } else if (rawName.includes('spacebuds') || rawSlug.includes('spacebuds') || rawName.includes('otw-324')) {
-      matched = TESTIMONIALS.filter(t => t.productId === '9f9c71ca-5614-4385-8175-5e2e303a8709');
-    } else if (rawName.includes('necklace') || rawSlug.includes('necklace') || rawName.includes('oeb-e311')) {
-      matched = TESTIMONIALS.filter(t => t.productId === '8cfe6239-ef53-47d2-bd1d-8a849ab9e38d');
-    } else if (rawName.includes('70w') || rawName.includes('bmx') || rawSlug.includes('bmx-70w')) {
-      matched = TESTIMONIALS.filter(t => t.productId === '54afed87-d9a4-492c-922e-07819e34f07e');
-    } else if (rawName.includes('power bank') || rawName.includes('10000mah') || rawSlug.includes('power-bank')) {
-      matched = TESTIMONIALS.filter(t => t.productId === '28ce7427-2e08-4ad4-a568-c9558641d5c7');
-    } else if (rawName.includes('tws') || rawSlug.includes('fones-de-ouvido-tws')) {
-      matched = TESTIMONIALS.filter(t => t.productId === '3a1373b1-f09f-491e-ae85-8695398ac32a');
-    } else if (rawName.includes('wiwu') || rawName.includes('45w') || rawSlug.includes('wiwu')) {
-      matched = TESTIMONIALS.filter(t => t.productId === 'f18e3d33-95bf-4bfe-90bf-87969b094e32');
-    } else if (rawName.includes('smart plug') || rawName.includes('tomada') || rawSlug.includes('smart-plug') || rawSlug.includes('tomada-inteligente')) {
-      matched = TESTIMONIALS.filter(t => t.productId === '6be401b8-4dc3-4564-9818-6593bc764422');
-    } else if (rawName.includes('defender') || rawName.includes('camera') || rawName.includes('câmera') || rawSlug.includes('camera')) {
-      matched = TESTIMONIALS.filter(t => t.productId === '9961e2e9-98c6-462b-8b6c-fd584f9b7a6d');
-    } else if (rawName.includes('projetor') || rawName.includes('projector') || rawSlug.includes('projetor')) {
-      matched = TESTIMONIALS.filter(t => t.productId === '7c8a4192-3110-4f25-88de-8ef7a1599a01');
-    } else if (rawName.includes('coluna') || rawSlug.includes('coluna-bluetooth')) {
-      matched = TESTIMONIALS.filter(t => t.productId === '84f18b32-9cb4-482a-a9e3-2e78dc2361b2');
-    } else if (rawName.includes('impressora') || rawSlug.includes('impressora')) {
-      matched = TESTIMONIALS.filter(t => t.productId === '91dc572e-84a1-4322-9df7-e61a2578c909');
-    } else if (rawName.includes('rastreador') || rawSlug.includes('rastreador')) {
-      matched = TESTIMONIALS.filter(t => t.productId === 'a083d917-7e23-4581-be99-0e7f7b321a10');
-    } else if (rawName.includes('glorious') || rawName.includes('model o') || rawSlug.includes('glorious')) {
-      matched = TESTIMONIALS.filter(t => t.productId === '8a1e3b1c-7d6e-4f9a-8c2d-1b3a5f7e9d2b');
-    } else if (rawName.includes('kapbom') && (rawName.includes('teclado') || rawSlug.includes('teclado'))) {
-      matched = TESTIMONIALS.filter(t => t.productId === '2c4e6f8a-0b2d-4f6a-8c0e-2d4f6a8c0e2d');
-    } else if (rawName.includes('mouse p') || rawSlug.includes('mouse-p')) {
-      matched = TESTIMONIALS.filter(t => t.productId === 'f4a6e8c0-2d4f-6a8c-0e2d-4f6a8c0e2d4f');
-    } else if (rawName.includes('kapbom') && (rawName.includes('webcam') || rawSlug.includes('webcam'))) {
-      matched = TESTIMONIALS.filter(t => t.productId === 'a8c0e2d4-f6a8-c0e2-d4f6-a8c0e2d4f6a8');
-    } else if (rawName.includes('microfone') || rawSlug.includes('microfone')) {
-      matched = TESTIMONIALS.filter(t => t.productId === 'e2d4f6a8-c0e2-d4f6-a8c0-e2d4f6a8c0e2');
-    } else if (rawName.includes('magcable') || rawSlug.includes('magcable')) {
-      matched = TESTIMONIALS.filter(t => t.productId === '6a8c0e2d-4f6a-8c0e-2d4f-6a8c0e2d4f6a');
-    } else if (rawName.includes('duraline') || rawSlug.includes('duraline')) {
-      matched = TESTIMONIALS.filter(t => t.productId === '0e2d4f6a-8c0e-2d4f-6a8c-0e2d4f6a8c0e');
-    } else if (rawName.includes('mouse f') || rawSlug.includes('mouse-f')) {
-      matched = TESTIMONIALS.filter(t => t.productId === '4f6a8c0e-2d4f-6a8c-0e2d-4f6a8c0e2d4f');
-    } else if (rawName.includes('hub') || rawSlug.includes('hub')) {
-      matched = TESTIMONIALS.filter(t => t.productId === '8c0e2d4f-6a8c-0e2d-4f6a-8c0e2d4f6a8c');
-    } else if (rawName.includes('suporte') || rawSlug.includes('suporte')) {
-      matched = TESTIMONIALS.filter(t => t.productId === 'd4f6a8c0-e2d4-f6a8-c0e2-d4f6a8c0e2d4');
-    } else if (rawName.includes('tigre') || rawSlug.includes('tigre')) {
-      matched = TESTIMONIALS.filter(t => t.productId === '1e2d3c4b-5a6b-7c8d-9e0f-1a2b3c4d5e6f');
-    }
+  if (exactMatched.length >= 2) {
+    return exactMatched.map(item => ({
+      ...getTranslatedTestimonial(item, lang),
+      product: product.name || item.product
+    }));
   }
 
-  // 3. Fallback: hash product name so every product gets distinct reviews
-  if (matched.length === 0) {
-    let hash = 0;
-    for (let i = 0; i < rawName.length; i++) {
-      hash = (hash << 5) - hash + rawName.charCodeAt(i);
-      hash |= 0;
-    }
-    const startIndex = Math.abs(hash) % Math.max(1, TESTIMONIALS.length - 2);
-    matched = TESTIMONIALS.slice(startIndex, startIndex + 2);
-  }
-
-  return matched.map(item => getTranslatedTestimonial(item, lang));
+  // 2. Para qualquer outro produto (novos e restantes), gera provas sociais 100% dedicadas AO MESMO PRODUTO
+  return buildProductSpecificTestimonials(product, lang);
 }

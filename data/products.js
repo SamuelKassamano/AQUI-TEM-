@@ -1,4 +1,5 @@
 import { createSlug } from '../src/utils/slug.js';
+import { BATCH_64_PRODUCTS } from './batch64Products.js';
 
 // Helper function to create clean SVG data URIs for embedded HTML image fallback
 const createSvgDataUri = (svgString) => {
@@ -4034,7 +4035,8 @@ export const PRODUCTS = [
     ],
     "seoTitle": "Ventoinha de Mesa Taurus Greco 16 FA1101 Branca 40cm | AQUI TEM ANGOLA",
     "seoDescription": "Compre a Ventoinha de Mesa Taurus Greco 16 FA1101 Branca 45W 40cm com 3 velocidades por 38.170 Kz na AQUI TEM Angola."
-  }
+  },
+  ...BATCH_64_PRODUCTS
 ];
 
 export const DEACTIVATED_LEGACY_PRODUCTS = [];

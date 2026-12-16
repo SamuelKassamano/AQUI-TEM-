@@ -4,12 +4,12 @@ import { X, Gift, Copy, Check, Sparkles, ShoppingBag } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
 // 8 fatias da Roda de Premiação de Natal (cada fatia = 45°)
-// Índice 0 é SEMPRE o cupão de menor desconto (5% OFF — NATAL5)
+// Índice 0 é SEMPRE o cupão de menor desconto (1% OFF — NATAL1)
 const WHEEL_SEGMENTS = [
   {
-    id: 'natal5',
-    label: '5% OFF',
-    sub: 'CUPÃO NATAL5',
+    id: 'natal1',
+    label: '1% OFF',
+    sub: 'CUPÃO NATAL1',
     color: '#DC2626',
     textColor: '#FFFFFF',
     isTarget: true
@@ -65,7 +65,7 @@ const WHEEL_SEGMENTS = [
   }
 ];
 
-const WINNING_COUPON_CODE = 'NATAL5';
+const WINNING_COUPON_CODE = 'NATAL1';
 const SEGMENT_ANGLE = 360 / WHEEL_SEGMENTS.length; // 45°
 
 function polarToCartesian(cx, cy, r, angleDeg) {
@@ -104,7 +104,7 @@ export default function ChristmasPrizeWheel() {
   const [isSpinning, setIsSpinning] = useState(false);
   const [hasWon, setHasWon] = useState(() => {
     try {
-      return localStorage.getItem('aquitem_natal_wheel_won_v1') === 'true';
+      return localStorage.getItem('aquitem_natal_wheel_won_v2') === 'true';
     } catch {
       return false;
     }
@@ -143,13 +143,13 @@ export default function ChristmasPrizeWheel() {
       setIsSpinning(false);
       setHasWon(true);
       try {
-        localStorage.setItem('aquitem_natal_wheel_won_v1', 'true');
+        localStorage.setItem('aquitem_natal_wheel_won_v2', 'true');
       } catch {
         // ignore
       }
-      // Aplica automaticamente o cupão NATAL5 para o cliente já poder usar na compra!
+      // Aplica automaticamente o cupão NATAL1 (1% OFF) para o cliente já poder usar na compra!
       applyCouponCode(WINNING_COUPON_CODE, { silent: true });
-      showToast('🎉 Parabéns! Ganhou 5% OFF com o cupão NATAL5 (já pronto a usar)!');
+      showToast('🎉 Parabéns! Ganhou 1% OFF com o cupão NATAL1 (já pronto a usar)!');
     }, 5200);
   };
 
@@ -308,7 +308,7 @@ export default function ChristmasPrizeWheel() {
             {hasWon && !isSpinning ? (
               <div className="christmas-wheel-win-box">
                 <div className="christmas-win-celebration">
-                  🎉 Parabéns! Ganhou <strong>5% OFF</strong> 🎄
+                  🎉 Parabéns! Ganhou <strong>1% OFF</strong> 🎄
                 </div>
                 <p className="christmas-win-desc">
                   Cupão activado para usar imediatamente no carrinho ou checkout:
@@ -336,7 +336,7 @@ export default function ChristmasPrizeWheel() {
                     onClick={handleApplyAndShop}
                   >
                     <ShoppingBag size={14} />
-                    {cart.length > 0 ? 'Usar no Carrinho (-5%)' : 'Usar Cupão nas Compras'}
+                    {cart.length > 0 ? 'Usar no Carrinho (-1%)' : 'Usar Cupão nas Compras'}
                   </button>
                   <button
                     type="button"
