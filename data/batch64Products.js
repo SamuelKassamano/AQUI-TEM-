@@ -245,11 +245,11 @@ export const BATCH_64_PRODUCTS = [
     ],
     "sku": "AT-CAT-007",
     "brand": "HP",
-    "category": "Acessórios & Tech",
+    "category": "Informática & Escritório",
     "stock": 15,
     "active": true,
-    "price": 41150,
-    "sale_price": 41150,
+    "price": 24373,
+    "sale_price": 24373,
     "old_price": null,
     "rating": 4.9,
     "reviews_count": 25,
@@ -268,7 +268,7 @@ export const BATCH_64_PRODUCTS = [
       "Entrega Rápida em Luanda"
     ],
     "seoTitle": "Mochila HP Prelude 15.6\" | AQUI TEM ANGOLA",
-    "seoDescription": "Mochila HP Prelude 15.6\" original por 41 150 Kz na AQUI TEM Angola. Entrega rápida em Luanda e províncias."
+    "seoDescription": "Mochila HP Prelude 15.6\" original por 24.373 Kz na AQUI TEM Angola. Entrega rápida em Luanda e províncias."
   },
   {
     "id": "e16d0008-4b90-4a11-9f08-000064000801",
