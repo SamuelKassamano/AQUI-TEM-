@@ -15,6 +15,7 @@ import Layout from '../components/Layout';
 import ProductCard from '../components/ProductCard';
 import ProductQuickViewModal from '../components/ProductQuickViewModal';
 import { CATEGORIES } from '../../data/products';
+import { CATEGORY_ICONS } from '../utils/productCategories';
 import { useLanguage } from '../context/LanguageContext';
 import { useStore } from '../context/StoreContext';
 import { getTranslatedProduct, getTranslatedCategory } from '../utils/productTranslations';
@@ -76,6 +77,15 @@ export default function ProductsPage() {
     setSearchParams(newParams);
   };
 
+  const categoryCounts = useMemo(() => {
+    const counts = { Todos: activeProducts.length };
+    for (const p of activeProducts) {
+      const cat = p.category || 'Acessórios Mobile & Auto';
+      counts[cat] = (counts[cat] || 0) + 1;
+    }
+    return counts;
+  }, [activeProducts]);
+
   const filteredProducts = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
 
@@ -83,34 +93,15 @@ export default function ProductsPage() {
       .map(p => getTranslatedProduct(p, lang))
       .filter(p => {
         const canonicalSelected = getTranslatedCategory(selectedCategory, 'pt');
-        const prodCat = (p.originalCategory || p.category || '').toLowerCase();
         const prodName = (p.name || '').toLowerCase();
         const prodDesc = (p.description || '').toLowerCase();
 
-        let matchesCategory =
+        const matchesCategory =
           selectedCategory === 'Todos' ||
           selectedCategory === 'All' ||
           p.category === canonicalSelected ||
           p.originalCategory === canonicalSelected ||
           getTranslatedCategory(p.category, lang) === selectedCategory;
-
-        if (!matchesCategory) {
-          if (canonicalSelected === 'Smartwatches') {
-            matchesCategory = prodName.includes('watch') || prodName.includes('smartwatch') || prodCat.includes('watch');
-          } else if (canonicalSelected === 'Energia') {
-            matchesCategory = prodName.includes('powerbank') || prodName.includes('power bank') || prodName.includes('bateria') || prodName.includes('magpower') || prodCat.includes('energia');
-          } else if (canonicalSelected === 'Celular') {
-            matchesCategory = prodName.includes('celular') || prodName.includes('telemóvel') || prodName.includes('smartphone') || prodName.includes('cabo') || prodName.includes('carregador') || prodName.includes('magpower');
-          } else if (canonicalSelected === 'Áudio & Som') {
-            matchesCategory = prodCat.includes('áudio') || prodCat.includes('audio') || prodName.includes('headphone') || prodName.includes('fones') || prodName.includes('coluna') || prodName.includes('tws');
-          } else if (canonicalSelected === 'Acessórios & Casa') {
-            matchesCategory = prodCat.includes('casa') || prodName.includes('camera') || prodName.includes('câmera') || prodName.includes('plug') || prodName.includes('tomada') || prodName.includes('copo') || prodName.includes('garrafa');
-          } else if (canonicalSelected === 'TV & Vídeo') {
-            matchesCategory = prodCat.includes('vídeo') || prodCat.includes('video') || prodCat.includes('tv') || prodName.includes('projetor') || prodName.includes('projector') || prodName.includes('tv');
-          } else if (canonicalSelected === 'Acessórios & Tech') {
-            matchesCategory = prodCat.includes('tech') || prodCat.includes('acessórios') || prodName.includes('carregador') || prodName.includes('gan') || prodName.includes('impressora') || prodName.includes('rastreador') || prodName.includes('gps');
-          }
-        }
 
         const matchesSearch =
           !q ||
@@ -246,21 +237,14 @@ export default function ProductsPage() {
 
           {/* Categories Filter Chips */}
           <div className="categories-chips" style={{ padding: '4px 0 0' }}>
-            <button
-              type="button"
-              className={`category-chip ${selectedCategory === 'Todos' || selectedCategory === 'All' ? 'active' : ''}`}
-              onClick={() => handleCategorySelect('Todos')}
-            >
-              Todos ({activeProducts.length})
-            </button>
-            {CATEGORIES.map(c => (
+            {CATEGORIES.filter(c => c === 'Todos' || (categoryCounts[c] || 0) > 0).map(c => (
               <button
                 key={c}
                 type="button"
-                className={`category-chip ${selectedCategory === c ? 'active' : ''}`}
+                className={`category-chip ${(selectedCategory === c || (c === 'Todos' && selectedCategory === 'All')) ? 'active' : ''}`}
                 onClick={() => handleCategorySelect(c)}
               >
-                {getTranslatedCategory(c, lang)}
+                <span>{CATEGORY_ICONS[c] || '📦'}</span> {getTranslatedCategory(c, lang)} ({categoryCounts[c] || 0})
               </button>
             ))}
           </div>

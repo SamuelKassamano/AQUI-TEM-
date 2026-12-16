@@ -2434,7 +2434,85 @@ export const BATCH_64_PRODUCTS = [
       "🎁 Inclui Brinde Grátis"
     ],
     "seoTitle": "Suporte de TV Inclinável Napofix WM254T (32\" a 65\" até 50 kg) | AQUI TEM ANGOLA",
-    "seoDescription": "Suporte de TV Inclinável Napofix WM254T (32\" a 65\" até 50 kg) original por 50 300 Kz na AQUI TEM Angola. Entrega rápida em Luanda e províncias."
+    "seoDescription": "Suporte de TV Inclinável Napofix WM254T (32\" a 65\" até 50 kg) original por 50 300 Kz na AQUI TEM Angola. Entrega rápida em Luanda e províncias."
+  },
+  {
+    "id": "e16d0065-4b90-4a11-9f65-000064006501",
+    "supabaseId": "e16d0065-4b90-4a11-9f65-000064006501",
+    "created_at": "2026-12-16T22:55:00.000Z",
+    "isNewAddition": true,
+    "whiteBg": true,
+    "name": "Máquina de Café Krups Dolce Gusto Piccolo XS Branca",
+    "slug": "maquina-cafe-krups-dolce-gusto-piccolo-xs-branca",
+    "slugAliases": [
+      "maquina-de-cafe-krups-dolce-gusto-piccolo-xs-branca",
+      "krups-dolce-gusto-piccolo-xs"
+    ],
+    "sku": "AT-CAT-065",
+    "brand": "Krups",
+    "category": "Cozinha & Café",
+    "stock": 14,
+    "active": true,
+    "price": 96350,
+    "sale_price": 96350,
+    "old_price": null,
+    "rating": 4.9,
+    "reviews_count": 31,
+    "badge": "COM BRINDE",
+    "image_url": "/products/catalogo/maquina-cafe-krups-dolce-gusto-piccolo-xs-branca.jpg",
+    "image": "/products/catalogo/maquina-cafe-krups-dolce-gusto-piccolo-xs-branca.jpg",
+    "fallbackImage": "https://cdn.shopify.com/s/files/1/0623/5884/7669/files/Maquina-de-Cafe-Krups-Dolce-Gusto-Piccolo-XS-Branca-Angola.jpg?v=1784717540",
+    "images": [
+      "/products/catalogo/maquina-cafe-krups-dolce-gusto-piccolo-xs-branca.jpg"
+    ],
+    "description": "A Máquina de Café Krups Dolce Gusto Piccolo XS Branca combina design ultracompacto e pressão profissional para preparar espressos, cappuccinos e bebidas quentes ou frias em segundos, em casa ou no escritório. Inclui produto de BRINDE grátis na compra!",
+    "specs": [
+      "Marca Oficial: Krups Dolce Gusto",
+      "Design ultracompacto Piccolo XS",
+      "Bebidas quentes e frias em cápsulas",
+      "🎁 Inclui Brinde Grátis"
+    ],
+    "seoTitle": "Máquina de Café Krups Dolce Gusto Piccolo XS Branca | AQUI TEM ANGOLA",
+    "seoDescription": "Compre a Máquina de Café Krups Dolce Gusto Piccolo XS Branca original com Brinde Grátis por 96.350 Kz na AQUI TEM Angola."
+  },
+  {
+    "id": "e16d0066-4b90-4a11-9f66-000064006601",
+    "supabaseId": "e16d0066-4b90-4a11-9f66-000064006601",
+    "created_at": "2026-12-16T22:55:00.000Z",
+    "isNewAddition": true,
+    "whiteBg": true,
+    "name": "Máquina de Café Philips 0,6L 750W Preta",
+    "slug": "philips-maquina-cafe-0-6l-750w-preta",
+    "slugAliases": [
+      "philips-maquina-de-cafe-0-6l-750w-preta",
+      "maquina-de-cafe-philips-750w"
+    ],
+    "sku": "AT-CAT-066",
+    "brand": "Philips",
+    "category": "Cozinha & Café",
+    "stock": 14,
+    "active": true,
+    "price": 75850,
+    "sale_price": 75850,
+    "old_price": null,
+    "rating": 4.9,
+    "reviews_count": 28,
+    "badge": "COM BRINDE",
+    "image_url": "/products/catalogo/philips-maquina-cafe-0-6l-750w-preta.jpg",
+    "image": "/products/catalogo/philips-maquina-cafe-0-6l-750w-preta.jpg",
+    "fallbackImage": "https://cdn.shopify.com/s/files/1/0623/5884/7669/files/Maquina-de-Cafe-Philips-0-6L-Angola.jpg?v=1784728000",
+    "images": [
+      "/products/catalogo/philips-maquina-cafe-0-6l-750w-preta.jpg"
+    ],
+    "description": "A Máquina de Café Philips 0,6L 750W Preta prepara entre 2 e 7 chávenas de café aromático com sistema Aroma Twister, jarro em vidro, sistema corta-pingos e formato compacto ideal para cozinhas e escritórios. Inclui produto de BRINDE grátis na compra!",
+    "specs": [
+      "Marca Oficial: Philips (750W)",
+      "Capacidade 0,6L (2 a 7 chávenas)",
+      "Sistema Aroma Twister + Corta-pingos",
+      "🎁 Inclui Brinde Grátis"
+    ],
+    "seoTitle": "Máquina de Café Philips 0,6L 750W Preta | AQUI TEM ANGOLA",
+    "seoDescription": "Compre a Máquina de Café Philips 0,6L 750W Preta original com Brinde Grátis por 75.850 Kz na AQUI TEM Angola."
   }
 ];
 

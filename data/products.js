@@ -1,5 +1,6 @@
 import { createSlug } from '../src/utils/slug.js';
 import { BATCH_64_PRODUCTS } from './batch64Products.js';
+import { STORE_CATEGORIES } from '../src/utils/productCategories.js';
 
 // Helper function to create clean SVG data URIs for embedded HTML image fallback
 const createSvgDataUri = (svgString) => {
@@ -4041,19 +4042,7 @@ export const PRODUCTS = [
 
 export const DEACTIVATED_LEGACY_PRODUCTS = [];
 
-export const CATEGORIES = [
-  'Todos',
-  'Áudio & Som',
-  'Smartwatches',
-  'Acessórios & Tech',
-  'Acessórios & Casa',
-  'Segurança & Câmaras',
-  'Energia',
-  'TV & Vídeo',
-  'Eletrodomésticos',
-  'Celular',
-  'Outros'
-];
+export const CATEGORIES = STORE_CATEGORIES;
 
 export const ADVANTAGES = [
   {

@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { createSlug } from '../utils/slug.js';
 import { PRODUCTS, PRODUCT_FALLBACK_IMAGES } from '../../data/products.js';
 import { getOfficialPricing } from '../data/productPricing.js';
+import { resolveProductCategory } from '../utils/productCategories.js';
 
 export const SUPABASE_PROJECT_ID = 'essjwjbtzytefycjodgh';
 
@@ -448,9 +449,16 @@ export function normalizeProduct(raw, index = 0) {
 
   const active =
     raw.active !== undefined && raw.active !== null ? Boolean(raw.active) : true;
-  const category = String(
-    raw.category || official?.category || baseMatch?.category || 'Acessórios & Tech'
+  const rawCategory = String(
+    raw.category || official?.category || baseMatch?.category || 'Acessórios Mobile & Auto'
   ).trim();
+  const category = resolveProductCategory({
+    ...baseMatch,
+    ...raw,
+    name,
+    slug,
+    category: rawCategory
+  });
   const brand =
     raw.brand !== undefined && raw.brand !== null && String(raw.brand).trim() !== ''
       ? String(raw.brand).trim()
