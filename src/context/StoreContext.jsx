@@ -4,6 +4,8 @@ import { createSlug } from '../utils/slug';
 import { getTranslatedProduct } from '../utils/productTranslations';
 import {
   supabase,
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY,
   isSupabaseConfigured,
   requireAdminSession,
   normalizeProduct,
@@ -21,6 +23,7 @@ const CART_STORAGE_KEY = 'aquitem_cart_v1';
 const WISHLIST_STORAGE_KEY = 'aquitem_wishlist_v1';
 const THEME_STORAGE_KEY = 'aquitem_theme_v1';
 const DELETED_PRODUCTS_KEY = 'aquitem_deleted_product_ids_v1';
+const INACTIVE_PRODUCTS_KEY = 'aquitem_inactive_product_ids_v1';
 const COUPON_STORAGE_KEY = 'aquitem_christmas_coupon_v1';
 const FREE_GIFT_STORAGE_KEY = 'aquitem_christmas_gift_v1';
 
@@ -114,6 +117,35 @@ export function unmarkDeletedProductIdentifier(val) {
   }
 }
 
+export function getInactiveProductIdentifiers() {
+  try {
+    const raw = localStorage.getItem(INACTIVE_PRODUCTS_KEY);
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) return new Set(arr.map(s => String(s).toLowerCase().trim()));
+    }
+  } catch (e) {
+    // ignore
+  }
+  return new Set();
+}
+
+export function setProductInactiveIdentifiers(keys = [], isInactive = true) {
+  try {
+    const set = getInactiveProductIdentifiers();
+    for (const k of keys) {
+      if (!k) continue;
+      const clean = String(k).toLowerCase().trim();
+      if (!clean) continue;
+      if (isInactive) set.add(clean);
+      else set.delete(clean);
+    }
+    localStorage.setItem(INACTIVE_PRODUCTS_KEY, JSON.stringify(Array.from(set)));
+  } catch (e) {
+    // ignore
+  }
+}
+
 export function StoreProvider({ children }) {
   const { lang } = useLanguage();
 
@@ -130,8 +162,19 @@ export function StoreProvider({ children }) {
   }, []);
 
   // Helper to merge catalog PRODUCTS with Supabase rows while ensuring deleted items NEVER resurrect
-  const combineCatalogWithSupabase = useCallback((supabaseRows = []) => {
+  // and inactive (`active === false`) items STAY inactive in both Admin and Storefront!
+  const combineCatalogWithSupabase = useCallback((supabaseRows = [], remoteInactiveRows = []) => {
     const deleted = getDeletedProductIdentifiers();
+    const localInactive = getInactiveProductIdentifiers();
+
+    const remoteInactiveIds = new Set();
+    const remoteInactiveSlugs = new Set();
+    const remoteInactiveNames = new Set();
+    for (const row of (remoteInactiveRows || [])) {
+      if (row?.id) remoteInactiveIds.add(String(row.id).toLowerCase().trim());
+      if (row?.slug) remoteInactiveSlugs.add(String(row.slug).toLowerCase().trim());
+      if (row?.name) remoteInactiveNames.add(String(row.name).toLowerCase().trim());
+    }
 
     const isDeleted = (p) => {
       if (!p) return true;
@@ -148,9 +191,30 @@ export function StoreProvider({ children }) {
       );
     };
 
+    const isMarkedInactive = (p) => {
+      if (!p) return false;
+      const idStr = p.id ? String(p.id).toLowerCase().trim() : '';
+      const supabaseIdStr = p.supabaseId ? String(p.supabaseId).toLowerCase().trim() : '';
+      const slugStr = p.slug ? String(p.slug).toLowerCase().trim() : '';
+      const nameStr = p.name ? String(p.name).toLowerCase().trim() : '';
+      return (
+        remoteInactiveIds.has(idStr) ||
+        remoteInactiveIds.has(supabaseIdStr) ||
+        remoteInactiveSlugs.has(slugStr) ||
+        remoteInactiveNames.has(nameStr) ||
+        localInactive.has(idStr) ||
+        localInactive.has(supabaseIdStr) ||
+        localInactive.has(slugStr)
+      );
+    };
+
+    // IMPORTANTE: NÃO filtrar p.active !== false aqui!
+    // Manter linhas inativas do Supabase no mapa impede que o catálogo local as ressuscite
+    // e permite ao Administrador ver e reativar produtos inativos no Painel Admin.
+    // A vitrine pública já filtra por `activeProducts = products.filter(p => p.active !== false)`.
     const sbNormalized = (supabaseRows || [])
       .map((row, idx) => normalizeProduct(row, idx))
-      .filter(p => Boolean(p) && p.active !== false && !isDeleted(p));
+      .filter(p => Boolean(p) && !isDeleted(p));
 
     const catalogNormalized = PRODUCTS
       .map((p, idx) => normalizeProduct(p, idx))
@@ -158,29 +222,38 @@ export function StoreProvider({ children }) {
 
     const map = new Map();
 
-    // 1. Add ALL non-deleted Supabase database rows FIRST
+    // 1. Add ALL non-deleted Supabase database rows FIRST (incluindo os inativos!)
     for (const sbProd of sbNormalized) {
       map.set(String(sbProd.id), sbProd);
     }
 
-    // 2. Add local catalog PRODUCTS ONLY IF DB has no rows or if not already in DB and not deleted
+    // 2. Add local catalog PRODUCTS ONLY IF not already present in Supabase (active OR inactive!)
     const hasDbRows = Array.isArray(supabaseRows) && supabaseRows.length > 0;
+    const existingDbValues = Array.from(map.values());
 
     for (const catProd of catalogNormalized) {
-      const alreadyInDb = Array.from(map.values()).some(
+      const catAliases = Array.isArray(catProd.slugAliases)
+        ? catProd.slugAliases.map(a => String(a).toLowerCase().trim())
+        : [];
+
+      const alreadyInDb = existingDbValues.some(
         dbProd =>
           String(dbProd.id) === String(catProd.id) ||
-          (dbProd.slug && catProd.slug && dbProd.slug === catProd.slug) ||
+          (dbProd.slug && catProd.slug && dbProd.slug.toLowerCase() === catProd.slug.toLowerCase()) ||
+          (dbProd.slug && catAliases.includes(dbProd.slug.toLowerCase())) ||
           (dbProd.name && catProd.name && dbProd.name.toLowerCase().trim() === catProd.name.toLowerCase().trim())
       );
 
       if (!alreadyInDb && (!hasDbRows || catProd.isNewAddition)) {
-        map.set(String(catProd.id || catProd.slug), catProd);
+        const finalProd = isMarkedInactive(catProd)
+          ? { ...catProd, active: false }
+          : catProd;
+        map.set(String(catProd.id || catProd.slug), finalProd);
       }
     }
 
-      return Array.from(map.values());
-    }, []);
+    return Array.from(map.values());
+  }, []);
 
   // Products state (starts with all catalog items)
   const [products, setProducts] = useState(() => combineCatalogWithSupabase([]));
@@ -316,14 +389,32 @@ export function StoreProvider({ children }) {
 
     setLoadingProducts(true);
     try {
-      const { data, error } = await supabase
-        .from('products')
-        .select('*')
-        .order('created_at', { ascending: true });
+      const [dbResult, inactiveResult] = await Promise.all([
+        supabase
+          .from('products')
+          .select('*')
+          .order('created_at', { ascending: true }),
+        fetch(`${SUPABASE_URL}/functions/v1/receipt-access`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: SUPABASE_PUBLISHABLE_KEY,
+            Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
+          },
+          body: JSON.stringify({ action: 'get-inactive-products' })
+        })
+          .then(r => (r.ok ? r.json() : null))
+          .catch(() => null)
+      ]);
+
+      const { data, error } = dbResult;
+      const remoteInactiveRows = Array.isArray(inactiveResult?.inactive)
+        ? inactiveResult.inactive
+        : [];
 
       if (!error && Array.isArray(data)) {
         setSupabaseConnected(true);
-        const combined = combineCatalogWithSupabase(data);
+        const combined = combineCatalogWithSupabase(data, remoteInactiveRows);
         setProducts(combined);
 
         // Sync any cart items with the latest product data
@@ -421,14 +512,14 @@ export function StoreProvider({ children }) {
     return products.filter(p => p.active !== false);
   }, [products]);
 
-// Find product by slug (supports exact slug, createSlug(name), slugAliases, and prefix fallback like /produto/smart-tv-55)
+// Find product by slug (apenas entre produtos ativos na loja pública)
 const findProductBySlug = useCallback(
   (slugParam) => {
     if (!slugParam) return null;
     const cleanSlug = decodeURIComponent(slugParam).toLowerCase().trim();
 
     // 1. Exact match on slug or createSlug(name) or slugAliases
-    const exact = products.find(p => {
+    const exact = activeProducts.find(p => {
       const pSlug = (p.slug || createSlug(p.name)).toLowerCase();
       const nameSlug = createSlug(p.name).toLowerCase();
       const aliases = Array.isArray(p.slugAliases)
@@ -443,14 +534,14 @@ const findProductBySlug = useCallback(
     if (exact) return exact;
 
     // 2. Prefix match (e.g. /produto/smart-tv-55 matches smart-tv-55-crystal-uhd-4k-hdr-nova-geracao)
-    const prefixMatch = products.find(p => {
+    const prefixMatch = activeProducts.find(p => {
       const pSlug = (p.slug || createSlug(p.name)).toLowerCase();
       const nameSlug = createSlug(p.name).toLowerCase();
       return pSlug.startsWith(cleanSlug) || nameSlug.startsWith(cleanSlug);
     });
     return prefixMatch || null;
   },
-  [products]
+  [activeProducts]
 );
 
 // Cart actions
@@ -832,8 +923,66 @@ const updateProduct = useCallback(
       }
     }
 
+    // Se o produto era apenas do catálogo local (isNewAddition) e ainda não tinha linha em public.products,
+    // o UPDATE devolve 0 linhas — fazemos UPSERT automático da linha completa para gravar o estado no Supabase!
+    if (!error && (!Array.isArray(data) || data.length === 0) && existing) {
+      const mergedForUpsert = { ...existing, ...updates, id: targetId };
+      if ('active' in updates) mergedForUpsert.active = Boolean(updates.active);
+      if ('sale_price' in updates) mergedForUpsert.salePrice = updates.sale_price;
+      if ('old_price' in updates) mergedForUpsert.oldPrice = updates.old_price;
+      const fullRow = {
+        id: targetId,
+        ...toSupabaseProductPayload(mergedForUpsert),
+        ...payloadToSave
+      };
+
+      let upsertRes = await supabase
+        .from('products')
+        .upsert([fullRow], { onConflict: 'id' })
+        .select('*');
+
+      if (upsertRes.error && (upsertRes.error.message?.includes('seo_title') || upsertRes.error.message?.includes('seo_description'))) {
+        const cleanRow = { ...fullRow };
+        delete cleanRow.seo_title;
+        delete cleanRow.seo_description;
+        upsertRes = await supabase
+          .from('products')
+          .upsert([cleanRow], { onConflict: 'id' })
+          .select('*');
+      }
+
+      // Se houve conflito por slug já existente noutra linha, atualiza directamente pelo slug
+      if (upsertRes.error && existing.slug) {
+        const bySlugRes = await supabase
+          .from('products')
+          .update(payloadToSave)
+          .eq('slug', existing.slug)
+          .select('*');
+        if (!bySlugRes.error && Array.isArray(bySlugRes.data) && bySlugRes.data.length > 0) {
+          data = bySlugRes.data;
+          targetId = bySlugRes.data[0].id || targetId;
+          error = null;
+        } else {
+          error = upsertRes.error;
+        }
+      } else if (!upsertRes.error) {
+        data = upsertRes.data;
+        error = null;
+      } else {
+        error = upsertRes.error;
+      }
+    }
+
     if (error) {
       throw error;
+    }
+
+    // Persiste também localmente o estado Ativo/Inativo para proteção imediata entre actualizações
+    if ('active' in updates) {
+      setProductInactiveIdentifiers(
+        [id, targetId, existing?.id, existing?.supabaseId, existing?.slug],
+        !Boolean(updates.active)
+      );
     }
 
     if (payloadToSave?.seo_title || payloadToSave?.seo_description) {
@@ -1001,7 +1150,8 @@ const duplicateProduct = useCallback(
 const toggleProductActive = useCallback(
   async (product) => {
     await requireAdminSession();
-    return updateProduct(product.id, { active: !product.active });
+    const currentlyActive = product.active !== false;
+    return updateProduct(product.id, { active: !currentlyActive });
   },
   [updateProduct]
 );

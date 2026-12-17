@@ -2261,9 +2261,14 @@ CREATE POLICY "Admins can manage crm_settings" ON public.crm_settings FOR ALL TO
                             <td style={{ padding: '12px 16px' }}>
                               <button
                                 onClick={async () => {
+                                  const willBeActive = p.active === false;
                                   try {
                                     await toggleProductActive(p);
-                                    await refreshProducts();
+                                    showToast(
+                                      willBeActive
+                                        ? `Produto "${p.name.slice(0, 32)}" activado (visível na loja)!`
+                                        : `Produto "${p.name.slice(0, 32)}" desactivado (oculto na loja)!`
+                                    );
                                   } catch (e) {
                                     showToast(`Erro ao alterar estado: ${e.message}`);
                                   }

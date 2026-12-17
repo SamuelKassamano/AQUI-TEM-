@@ -444,6 +444,30 @@ Deno.serve(async (req: Request) => {
     });
 
     // =========================================================================
+    // ACÇÃO 00: LISTAR IDENTIFICADORES DE PRODUTOS INACTIVOS (Público Read-Only)
+    // Garante que visitantes anónimos nunca vêem produtos desactivados do catálogo
+    // mesmo quando a política RLS da tabela products oculta linhas active=false.
+    // =========================================================================
+    if (action === 'get-inactive-products') {
+      const { data: inactiveRows, error: inactiveErr } = await adminClient
+        .from('products')
+        .select('id, slug, name')
+        .eq('active', false);
+
+      if (inactiveErr) {
+        return new Response(
+          JSON.stringify({ success: false, inactive: [], message: inactiveErr.message }),
+          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({ success: true, inactive: inactiveRows || [] }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // =========================================================================
     // ACÇÃO 0: REGISTO SEGURO DE ENCOMENDA NO BACKEND (Contorna RLS do anon)
     // Garante que todo pedido feito no checkout é gravado em crm_leads
     // =========================================================================
