@@ -81,7 +81,9 @@ export default function ConvertedCustomersManager({
   leads = [],
   session = null,
   refreshCRMData,
-  showToast = () => {}
+  showToast = () => {},
+  initialSearch = '',
+  initialPostSaleMode = false
 }) {
   const currentYear = new Date().getFullYear();
   const adminAuthor =
@@ -95,11 +97,19 @@ export default function ConvertedCustomersManager({
   const [selectedYear, setSelectedYear] = useState(currentYear);
 
   // Filtros e pesquisa
-  const [searchQuery, setSearchQuery] = useState('');
-  const [postSaleFilter, setPostSaleFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState(initialSearch || '');
+  const [postSaleFilter, setPostSaleFilter] = useState(initialPostSaleMode ? 'scheduled' : 'all');
   const [satisfactionFilter, setSatisfactionFilter] = useState('all');
   const [sortBy, setSortBy] = useState('total_desc');
   const [onlySelectedYearBuyers, setOnlySelectedYearBuyers] = useState(false);
+
+  useEffect(() => {
+    if (initialSearch) setSearchQuery(initialSearch);
+  }, [initialSearch]);
+
+  useEffect(() => {
+    setPostSaleFilter(initialPostSaleMode ? 'scheduled' : 'all');
+  }, [initialPostSaleMode]);
 
   // Ficha individual selecionada
   const [selectedCustomerKey, setSelectedCustomerKey] = useState(null);

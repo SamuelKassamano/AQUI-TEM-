@@ -66,7 +66,16 @@ import FinancialReceiptsManager from '../components/admin/FinancialReceiptsManag
 import EmailManagementManager from '../components/admin/EmailManagementManager';
 import WhatsAppNotificationsManager from '../components/admin/WhatsAppNotificationsManager';
 import ConvertedCustomersManager from '../components/admin/ConvertedCustomersManager';
-import { isLeadDeliveryConfirmed, getCustomerCanonicalKey } from '../lib/postSaleService';
+import AdminLayoutShell from '../components/admin/AdminLayoutShell';
+import AdminOverviewDashboard from '../components/admin/AdminOverviewDashboard';
+import AdminGlobalSearch from '../components/admin/AdminGlobalSearch';
+import AdmAiAssistant from '../components/admin/AdmAiAssistant';
+import {
+  isLeadDeliveryConfirmed,
+  getCustomerCanonicalKey,
+  loadPostSaleRegistry,
+  buildConvertedCustomersDataset
+} from '../lib/postSaleService';
 
 
 const EMPTY_FORM = {
@@ -100,13 +109,19 @@ const EMPTY_LEAD_FORM = {
   notes: ''
 };
 
-export default function AdminPage({ defaultTab = 'products' }) {
+export default function AdminPage({ defaultTab = 'visao-geral' }) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const currentTab = searchParams.get('tab') || defaultTab || 'products';
+  const currentTab = searchParams.get('tab') || defaultTab || 'visao-geral';
 
   const setTab = (tabName) => {
     setSearchParams({ tab: tabName });
   };
+
+  // Pesquisa Global (Ctrl + K), ADM AI Assistant & Registo Partilhado de Pós-Venda
+  const [isGlobalSearchOpen, setIsGlobalSearchOpen] = useState(false);
+  const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
+  const [postSaleRegistry, setPostSaleRegistry] = useState({ version: 1, deliveredOrders: {}, customers: {}, updatedAt: null });
+  const [convertedSearchPreset, setConvertedSearchPreset] = useState('');
 
   const {
     products,
@@ -491,16 +506,64 @@ export default function AdminPage({ defaultTab = 'products' }) {
     }).length;
   }, [receiptLeads]);
 
+  // Dataset unificado de Clientes Convertidos & Pós-Venda (fonte única partilhada entre Visão Geral, Pesquisa Global e ADM IA)
+  const convertedDataset = useMemo(
+    () => buildConvertedCustomersDataset(leads, postSaleRegistry, new Date().getFullYear()),
+    [leads, postSaleRegistry]
+  );
+
   // Contagem de clientes únicos convertidos (apenas entregas efetivamente confirmadas)
-  const convertedCustomersCount = useMemo(() => {
-    const uniqueKeys = new Set();
-    for (const lead of leads) {
-      if (isLeadDeliveryConfirmed(lead)) {
-        uniqueKeys.add(getCustomerCanonicalKey(lead));
+  const convertedCustomersCount = convertedDataset.summary.totalConvertedCustomers;
+
+  // Atalho global Ctrl + K / Cmd + K para Pesquisa Global no painel autenticado
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        if (session?.user && isAdminRole) {
+          e.preventDefault();
+          setIsGlobalSearchOpen(prev => !prev);
+        }
       }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [session, isAdminRole]);
+
+  // Carrega o registo de pós-venda partilhado assim que o administrador autenticar
+  useEffect(() => {
+    if (session?.user && isAdminRole) {
+      loadPostSaleRegistry()
+        .then(reg => {
+          if (reg) setPostSaleRegistry(reg);
+        })
+        .catch(() => {});
     }
-    return uniqueKeys.size;
-  }, [leads]);
+  }, [session?.user?.id, isAdminRole, leads.length]);
+
+  // Sincroniza filtro de stock baixo quando o admin entra em "Stock & Alertas"
+  useEffect(() => {
+    if (currentTab === 'products-stock') {
+      setStatusFilter('low_stock');
+    } else if (currentTab === 'products' && statusFilter === 'low_stock') {
+      setStatusFilter('all');
+    }
+  }, [currentTab]);
+
+  // Navegação inteligente usada pela Pesquisa Global, Visão Geral, Notificações e ADM IA
+  const handleSmartNavigate = useCallback((targetTab, searchValue = '') => {
+    setSearchParams({ tab: targetTab });
+    if (targetTab === 'products-stock') {
+      setStatusFilter('low_stock');
+      if (searchValue) setSearchTerm(searchValue);
+    } else if (targetTab === 'products') {
+      setStatusFilter('all');
+      if (searchValue) setSearchTerm(searchValue);
+    } else if (targetTab === 'crm') {
+      if (searchValue) setLeadSearch(searchValue);
+    } else if (targetTab === 'clientes-convertidos' || targetTab === 'pos-venda') {
+      setConvertedSearchPreset(searchValue || '');
+    }
+  }, [setSearchParams]);
 
   const filteredReceiptLeads = useMemo(() => {
     return receiptLeads.filter(lead => {
@@ -781,12 +844,14 @@ export default function AdminPage({ defaultTab = 'products' }) {
         categoryFilter === 'Todos' || p.category === categoryFilter;
 
       const isOut = Number(p.stock) <= 0;
+      const isLowStock = p.active !== false && Number(p.stock) <= 5;
       const hasPromo = Number(p.sale_price) > 0;
       const matchesStatus =
         statusFilter === 'all' ||
         (statusFilter === 'active' && p.active !== false) ||
         (statusFilter === 'inactive' && p.active === false) ||
         (statusFilter === 'out_of_stock' && isOut) ||
+        (statusFilter === 'low_stock' && isLowStock) ||
         (statusFilter === 'promo' && hasPromo);
 
       return matchesSearch && matchesCategory && matchesStatus;
@@ -1665,9 +1730,98 @@ CREATE POLICY "Admins can manage crm_settings" ON public.crm_settings FOR ALL TO
     );
   }
 
-  // SE AUTENTICADO -> Painel Completo com Navegação de Abas
+  const lowStockCount = products.filter(p => p.active !== false && Number(p.stock) <= 5).length;
+
+  const adminBadges = {
+    newLeads: crmStats.novos,
+    converted: convertedCustomersCount,
+    postSaleAlerts:
+      (convertedDataset.summary.openComplaintsCount || 0) +
+      (convertedDataset.summary.overdueFollowupsCount || 0),
+    products: products.length,
+    lowStock: lowStockCount,
+    pendingReceipts: pendingReceiptsCount
+  };
+
+  const adminNotifications = [
+    ...(pendingReceiptsCount > 0
+      ? [{ id: 'n-rec', title: `${pendingReceiptsCount} comprovativos por validar`, subtitle: 'Gestão Financeira', count: pendingReceiptsCount, tab: 'comprovativos', color: '#DC2626' }]
+      : []),
+    ...(lowStockCount > 0
+      ? [{ id: 'n-stk', title: `${lowStockCount} produtos com stock baixo`, subtitle: 'Gestão de Produtos', count: lowStockCount, tab: 'products-stock', color: '#D97706' }]
+      : []),
+    ...(crmStats.novos > 0
+      ? [{ id: 'n-lds', title: `${crmStats.novos} novos leads pendentes`, subtitle: 'Gestão Comercial', count: crmStats.novos, tab: 'crm', color: '#F37021' }]
+      : []),
+    ...(convertedDataset.summary.overdueFollowupsCount > 0
+      ? [{ id: 'n-ps', title: `${convertedDataset.summary.overdueFollowupsCount} contactos pós-venda atrasados`, subtitle: 'Pós-Venda', count: convertedDataset.summary.overdueFollowupsCount, tab: 'pos-venda', color: '#0284C7' }]
+      : [])
+  ];
+
+  const contextualActions =
+    currentTab === 'products' || currentTab === 'products-stock' ? (
+      <>
+        <button
+          className="nav-btn"
+          onClick={refreshProducts}
+          disabled={loadingProducts}
+          title="Recarregar produtos do Supabase"
+        >
+          <RefreshCw size={15} /> Atualizar
+        </button>
+
+        <button
+          className="nav-btn"
+          onClick={handleSyncToSupabase}
+          disabled={syncingSupabase}
+          title="Sincronizar catálogo inicial com o Supabase"
+        >
+          <Database size={15} /> {syncingSupabase ? 'Sincronizando...' : 'Sincronizar Base'}
+        </button>
+
+        <button className="nav-btn nav-btn-orange" onClick={handleOpenAddProduct}>
+          <Plus size={16} /> Novo Produto
+        </button>
+      </>
+    ) : currentTab === 'crm' ? (
+      <>
+        <button
+          className="nav-btn"
+          onClick={refreshCRMData}
+          disabled={isLoadingLeads}
+          title="Recarregar leads do Supabase"
+        >
+          <RefreshCw size={15} className={isLoadingLeads ? 'animate-spin' : ''} />
+          Atualizar Leads
+        </button>
+
+        <button className="nav-btn nav-btn-orange" onClick={() => setIsNewLeadModalOpen(true)}>
+          <Plus size={16} /> Novo Lead Manual
+        </button>
+      </>
+    ) : currentTab === 'comprovativos' ? (
+      <button
+        className="nav-btn"
+        onClick={refreshCRMData}
+        disabled={isLoadingLeads}
+        title="Recarregar comprovativos do Supabase"
+      >
+        <RefreshCw size={15} className={isLoadingLeads ? 'animate-spin' : ''} />
+        Atualizar Comprovativos
+      </button>
+    ) : currentTab === 'whatsapp' ? (
+      <button
+        className="nav-btn"
+        onClick={() => window.location.reload()}
+        title="Recarregar notificações WhatsApp"
+      >
+        <RefreshCw size={15} /> Atualizar WhatsApp
+      </button>
+    ) : null;
+
+  // SE AUTENTICADO -> Nova Arquitetura Empresarial de 8 Áreas com Barra Lateral Fixa (Sem Logomarca)
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg-body)', color: 'var(--text-main)', paddingBottom: '60px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--bg-body)', color: 'var(--text-main)' }}>
       {toastMessage && (
         <div
           style={{
@@ -1679,7 +1833,7 @@ CREATE POLICY "Admins can manage crm_settings" ON public.crm_settings FOR ALL TO
             padding: '12px 20px',
             borderRadius: '12px',
             boxShadow: '0 10px 25px rgba(243, 112, 33, 0.4)',
-            zIndex: 3000,
+            zIndex: 9999,
             display: 'flex',
             alignItems: 'center',
             gap: '10px',
@@ -1691,365 +1845,19 @@ CREATE POLICY "Admins can manage crm_settings" ON public.crm_settings FOR ALL TO
         </div>
       )}
 
-      {/* Admin Top Header */}
-      <header
-        style={{
-          background: 'var(--bg-card)',
-          borderBottom: '1px solid var(--border-light)',
-          padding: '14px 24px',
-          position: 'sticky',
-          top: 0,
-          zIndex: 100
-        }}
+      <AdminLayoutShell
+        currentTab={currentTab}
+        onSelectTab={handleSmartNavigate}
+        session={session}
+        supabaseConnected={supabaseConnected}
+        supabaseProjectId={SUPABASE_PROJECT_ID}
+        badges={adminBadges}
+        notifications={adminNotifications}
+        onOpenSearch={() => setIsGlobalSearchOpen(true)}
+        onOpenAi={() => setIsAiAssistantOpen(true)}
+        onLogout={handleLogout}
+        contextualActions={contextualActions}
       >
-        <div
-          style={{
-            maxWidth: '1360px',
-            margin: '0 auto',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '16px',
-            flexWrap: 'wrap'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <Link to="/" style={{ display: 'flex', alignItems: 'center' }}>
-              <img src="/logo.jpg" alt="AQUI TEM" height={36} />
-            </Link>
-            <div>
-              <h1 style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0 }}>
-                Painel Administrativo & CRM — AQUI TEM
-              </h1>
-              <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Database size={12} />
-                <span>
-                  Supabase ({SUPABASE_PROJECT_ID}):{' '}
-                  <strong style={{ color: supabaseConnected ? '#16A34A' : '#D97706' }}>
-                    {supabaseConnected ? 'Conectado' : 'Reconectando...'}
-                  </strong>
-                  {session?.user?.email && (
-                    <span> • Admin: <strong>{session.user.email}</strong></span>
-                  )}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            {currentTab === 'products' && (
-              <>
-                <button
-                  className="nav-btn"
-                  onClick={refreshProducts}
-                  disabled={loadingProducts}
-                  title="Recarregar produtos do Supabase"
-                >
-                  <RefreshCw size={15} /> Atualizar
-                </button>
-
-                <button
-                  className="nav-btn"
-                  onClick={handleSyncToSupabase}
-                  disabled={syncingSupabase}
-                  title="Sincronizar catálogo inicial com o Supabase"
-                >
-                  <Database size={15} /> {syncingSupabase ? 'Sincronizando...' : 'Sincronizar Base'}
-                </button>
-
-                <button className="nav-btn nav-btn-orange" onClick={handleOpenAddProduct}>
-                  <Plus size={16} /> Novo Produto
-                </button>
-              </>
-            )}
-
-            {currentTab === 'crm' && (
-              <>
-                <button
-                  className="nav-btn"
-                  onClick={refreshCRMData}
-                  disabled={isLoadingLeads}
-                  title="Recarregar leads do Supabase"
-                >
-                  <RefreshCw size={15} className={isLoadingLeads ? 'animate-spin' : ''} />
-                  Atualizar Leads
-                </button>
-
-                <button className="nav-btn nav-btn-orange" onClick={() => setIsNewLeadModalOpen(true)}>
-                  <Plus size={16} /> Novo Lead Manual
-                </button>
-              </>
-            )}
-
-            {currentTab === 'comprovativos' && (
-              <button
-                className="nav-btn"
-                onClick={refreshCRMData}
-                disabled={isLoadingLeads}
-                title="Recarregar comprovativos do Supabase"
-              >
-                <RefreshCw size={15} className={isLoadingLeads ? 'animate-spin' : ''} />
-                Atualizar Comprovativos
-              </button>
-            )}
-
-            {currentTab === 'whatsapp' && (
-              <button
-                className="nav-btn"
-                onClick={() => window.location.reload()}
-                title="Recarregar notificações WhatsApp"
-              >
-                <RefreshCw size={15} /> Atualizar WhatsApp
-              </button>
-            )}
-
-            <Link to="/" className="nav-btn" style={{ textDecoration: 'none' }}>
-              <ArrowLeft size={15} /> Ver Loja
-            </Link>
-
-            <button className="nav-btn" onClick={handleLogout} style={{ color: '#DC2626' }}>
-              <LogOut size={15} /> Sair
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Modern Navigation Tabs Bar */}
-      <div
-        style={{
-          background: 'var(--bg-card)',
-          borderBottom: '1px solid var(--border-light)',
-          padding: '0 24px'
-        }}
-      >
-        <div
-          style={{
-            maxWidth: '1360px',
-            margin: '0 auto',
-            display: 'flex',
-            gap: '8px',
-            overflowX: 'auto',
-            paddingTop: '6px'
-          }}
-        >
-          <button
-            onClick={() => setTab('products')}
-            style={{
-              padding: '12px 18px',
-              border: 'none',
-              background: 'transparent',
-              borderBottom: currentTab === 'products' ? '3px solid #F37021' : '3px solid transparent',
-              color: currentTab === 'products' ? '#F37021' : 'var(--text-muted)',
-              fontWeight: currentTab === 'products' ? 800 : 600,
-              fontSize: '0.92rem',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              whiteSpace: 'nowrap'
-            }}
-          >
-            <Package size={17} /> Produtos & Estoque ({products.length})
-          </button>
-
-          <button
-            onClick={() => setTab('crm')}
-            style={{
-              padding: '12px 18px',
-              border: 'none',
-              background: 'transparent',
-              borderBottom: currentTab === 'crm' ? '3px solid #F37021' : '3px solid transparent',
-              color: currentTab === 'crm' ? '#F37021' : 'var(--text-muted)',
-              fontWeight: currentTab === 'crm' ? 800 : 600,
-              fontSize: '0.92rem',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              whiteSpace: 'nowrap'
-            }}
-          >
-            <Users size={17} /> CRM & Leads ({leads.length})
-            {crmStats.novos > 0 && (
-              <span style={{ background: '#F37021', color: '#FFF', padding: '2px 7px', borderRadius: '10px', fontSize: '0.72rem', fontWeight: 800 }}>
-                {crmStats.novos} novos
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => setTab('clientes-convertidos')}
-            style={{
-              padding: '12px 18px',
-              border: 'none',
-              background: 'transparent',
-              borderBottom: currentTab === 'clientes-convertidos' ? '3px solid #059669' : '3px solid transparent',
-              color: currentTab === 'clientes-convertidos' ? '#059669' : 'var(--text-muted)',
-              fontWeight: currentTab === 'clientes-convertidos' ? 800 : 600,
-              fontSize: '0.92rem',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              whiteSpace: 'nowrap'
-            }}
-          >
-            <Award size={17} /> CLIENTES CONVERTIDOS | PÓS-VENDA
-            <span
-              style={{
-                background: currentTab === 'clientes-convertidos' ? '#059669' : 'rgba(16, 185, 129, 0.16)',
-                color: currentTab === 'clientes-convertidos' ? '#FFF' : '#059669',
-                padding: '2px 7px',
-                borderRadius: '10px',
-                fontSize: '0.72rem',
-                fontWeight: 800
-              }}
-            >
-              {convertedCustomersCount}
-            </span>
-          </button>
-
-          <button
-            onClick={() => setTab('comprovativos')}
-            style={{
-              padding: '12px 18px',
-              border: 'none',
-              background: 'transparent',
-              borderBottom: currentTab === 'comprovativos' ? '3px solid #F37021' : '3px solid transparent',
-              color: currentTab === 'comprovativos' ? '#F37021' : 'var(--text-muted)',
-              fontWeight: currentTab === 'comprovativos' ? 800 : 600,
-              fontSize: '0.92rem',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              whiteSpace: 'nowrap'
-            }}
-          >
-            <FileText size={17} /> Gestão de Comprovativos ({receiptLeads.length})
-            {pendingReceiptsCount > 0 && (
-              <span style={{ background: '#0284c7', color: '#FFF', padding: '2px 7px', borderRadius: '10px', fontSize: '0.72rem', fontWeight: 800 }}>
-                {pendingReceiptsCount} pendentes
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => setTab('emails')}
-            style={{
-              padding: '12px 18px',
-              border: 'none',
-              background: 'transparent',
-              borderBottom: currentTab === 'emails' ? '3px solid #F37021' : '3px solid transparent',
-              color: currentTab === 'emails' ? '#F37021' : 'var(--text-muted)',
-              fontWeight: currentTab === 'emails' ? 800 : 600,
-              fontSize: '0.92rem',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              whiteSpace: 'nowrap'
-            }}
-          >
-            <Mail size={17} /> Gestão de E-mails
-          </button>
-
-          <button
-            onClick={() => setTab('whatsapp')}
-            style={{
-              padding: '12px 18px',
-              border: 'none',
-              background: 'transparent',
-              borderBottom: currentTab === 'whatsapp' ? '3px solid #25D366' : '3px solid transparent',
-              color: currentTab === 'whatsapp' ? '#25D366' : 'var(--text-muted)',
-              fontWeight: currentTab === 'whatsapp' ? 800 : 600,
-              fontSize: '0.92rem',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              whiteSpace: 'nowrap'
-            }}
-          >
-            <MessageCircle size={17} /> WhatsApp Notificações
-            <span
-              style={{
-                fontSize: '0.68rem',
-                padding: '2px 6px',
-                borderRadius: '8px',
-                background: currentTab === 'whatsapp' ? 'rgba(37, 211, 102, 0.2)' : 'rgba(139, 92, 246, 0.15)',
-                color: currentTab === 'whatsapp' ? '#16A34A' : '#8B5CF6',
-                fontWeight: 800
-              }}
-            >
-              MOCK / META
-            </span>
-          </button>
-
-          <button
-            onClick={() => setTab('analytics')}
-            style={{
-              padding: '12px 18px',
-              border: 'none',
-              background: 'transparent',
-              borderBottom: currentTab === 'analytics' ? '3px solid #F37021' : '3px solid transparent',
-              color: currentTab === 'analytics' ? '#F37021' : 'var(--text-muted)',
-              fontWeight: currentTab === 'analytics' ? 800 : 600,
-              fontSize: '0.92rem',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              whiteSpace: 'nowrap'
-            }}
-          >
-            <BarChart3 size={17} /> Relatórios & Vendas
-          </button>
-
-          <button
-            onClick={() => setTab('automations')}
-            style={{
-              padding: '12px 18px',
-              border: 'none',
-              background: 'transparent',
-              borderBottom: currentTab === 'automations' ? '3px solid #F37021' : '3px solid transparent',
-              color: currentTab === 'automations' ? '#F37021' : 'var(--text-muted)',
-              fontWeight: currentTab === 'automations' ? 800 : 600,
-              fontSize: '0.92rem',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              whiteSpace: 'nowrap'
-            }}
-          >
-            <Settings size={17} /> Automação & Webhooks
-          </button>
-
-          <button
-            onClick={() => setTab('security')}
-            style={{
-              padding: '12px 18px',
-              border: 'none',
-              background: 'transparent',
-              borderBottom: currentTab === 'security' ? '3px solid #F37021' : '3px solid transparent',
-              color: currentTab === 'security' ? '#F37021' : 'var(--text-muted)',
-              fontWeight: currentTab === 'security' ? 800 : 600,
-              fontSize: '0.92rem',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              whiteSpace: 'nowrap'
-            }}
-          >
-            <ShieldCheck size={17} /> Segurança & SQL Supabase
-          </button>
-        </div>
-      </div>
-
-      {/* Main Content Area */}
-      <main style={{ maxWidth: '1360px', margin: '24px auto', padding: '0 20px' }}>
         {persistenceError && (
           <div
             style={{
@@ -2078,9 +1886,22 @@ CREATE POLICY "Admins can manage crm_settings" ON public.crm_settings FOR ALL TO
         )}
 
         {/* ============================================================== */}
-        {/* ABA 1: PRODUTOS & ESTOQUE */}
+        {/* 01 — VISÃO GERAL (DASHBOARD EXECUTIVO)                         */}
         {/* ============================================================== */}
-        {currentTab === 'products' && (
+        {currentTab === 'visao-geral' && (
+          <AdminOverviewDashboard
+            leads={leads}
+            products={products}
+            receiptLeads={receiptLeads}
+            convertedDataset={convertedDataset}
+            onNavigate={handleSmartNavigate}
+          />
+        )}
+
+        {/* ============================================================== */}
+        {/* 03 — GESTÃO DE PRODUTOS (CATÁLOGO, PREÇOS & ALERTAS DE STOCK)  */}
+        {/* ============================================================== */}
+        {(currentTab === 'products' || currentTab === 'products-stock') && (
           <div>
             {/* KPI Row */}
             <div
@@ -2170,6 +1991,7 @@ CREATE POLICY "Admins can manage crm_settings" ON public.crm_settings FOR ALL TO
                   <option value="active">Apenas Ativos</option>
                   <option value="inactive">Apenas Inativos</option>
                   <option value="promo">Em Promoção</option>
+                  <option value="low_stock">Stock Baixo (≤ 5)</option>
                   <option value="out_of_stock">Esgotados</option>
                 </select>
               </div>
@@ -2814,14 +2636,16 @@ CREATE POLICY "Admins can manage crm_settings" ON public.crm_settings FOR ALL TO
         )}
 
         {/* ============================================================== */}
-        {/* ABA: CLIENTES CONVERTIDOS | PÓS-VENDA (ENTREGAS CONFIRMADAS)   */}
+        {/* 02 — CLIENTES CONVERTIDOS | PÓS-VENDA (ENTREGAS CONFIRMADAS)   */}
         {/* ============================================================== */}
-        {currentTab === 'clientes-convertidos' && (
+        {(currentTab === 'clientes-convertidos' || currentTab === 'pos-venda') && (
           <ConvertedCustomersManager
             leads={leads}
             session={session}
             refreshCRMData={refreshCRMData}
             showToast={showToast}
+            initialSearch={convertedSearchPreset}
+            initialPostSaleMode={currentTab === 'pos-venda'}
           />
         )}
 
@@ -3478,7 +3302,32 @@ ON CONFLICT (id) DO UPDATE SET role = 'super_admin';`}
             </div>
           </div>
         )}
-      </main>
+      </AdminLayoutShell>
+
+      {/* PESQUISA GLOBAL (CTRL + K) */}
+      <AdminGlobalSearch
+        isOpen={isGlobalSearchOpen}
+        onClose={() => setIsGlobalSearchOpen(false)}
+        leads={leads}
+        products={products}
+        receiptLeads={receiptLeads}
+        convertedCustomers={convertedDataset.customers}
+        onSelectResult={({ tab, search }) => handleSmartNavigate(tab, search || '')}
+        onOpenAiWithQuery={() => setIsAiAssistantOpen(true)}
+      />
+
+      {/* ADM AI ASSISTANT (MODO CONSULTA SEGURA / READ-ONLY) */}
+      <AdmAiAssistant
+        isOpen={isAiAssistantOpen}
+        onClose={() => setIsAiAssistantOpen(false)}
+        session={session}
+        isAdminRole={isAdminRole}
+        leads={leads}
+        products={products}
+        receiptLeads={receiptLeads}
+        convertedDataset={convertedDataset}
+        onNavigate={handleSmartNavigate}
+      />
 
       {/* ============================================================== */}
       {/* MODAL: HISTÓRICO DO LEAD */}
