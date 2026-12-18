@@ -38,7 +38,8 @@ import {
   AlertCircle,
   Globe,
   Truck,
-  Calendar
+  Calendar,
+  Award
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { useCRM } from '../context/CRMContext';
@@ -64,6 +65,8 @@ import { updateOrderStatus, getLocalOrders } from '../utils/customerOrders';
 import FinancialReceiptsManager from '../components/admin/FinancialReceiptsManager';
 import EmailManagementManager from '../components/admin/EmailManagementManager';
 import WhatsAppNotificationsManager from '../components/admin/WhatsAppNotificationsManager';
+import ConvertedCustomersManager from '../components/admin/ConvertedCustomersManager';
+import { isLeadDeliveryConfirmed, getCustomerCanonicalKey } from '../lib/postSaleService';
 
 
 const EMPTY_FORM = {
@@ -487,6 +490,17 @@ export default function AdminPage({ defaultTab = 'products' }) {
       return st === 'Comprovativo Recebido' || st === 'Pendente de Confirmação' || st === 'Novo Lead' || st === 'Em Atendimento' || st === 'Aguardando Pagamento';
     }).length;
   }, [receiptLeads]);
+
+  // Contagem de clientes únicos convertidos (apenas entregas efetivamente confirmadas)
+  const convertedCustomersCount = useMemo(() => {
+    const uniqueKeys = new Set();
+    for (const lead of leads) {
+      if (isLeadDeliveryConfirmed(lead)) {
+        uniqueKeys.add(getCustomerCanonicalKey(lead));
+      }
+    }
+    return uniqueKeys.size;
+  }, [leads]);
 
   const filteredReceiptLeads = useMemo(() => {
     return receiptLeads.filter(lead => {
@@ -1864,6 +1878,38 @@ CREATE POLICY "Admins can manage crm_settings" ON public.crm_settings FOR ALL TO
           </button>
 
           <button
+            onClick={() => setTab('clientes-convertidos')}
+            style={{
+              padding: '12px 18px',
+              border: 'none',
+              background: 'transparent',
+              borderBottom: currentTab === 'clientes-convertidos' ? '3px solid #059669' : '3px solid transparent',
+              color: currentTab === 'clientes-convertidos' ? '#059669' : 'var(--text-muted)',
+              fontWeight: currentTab === 'clientes-convertidos' ? 800 : 600,
+              fontSize: '0.92rem',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            <Award size={17} /> CLIENTES CONVERTIDOS | PÓS-VENDA
+            <span
+              style={{
+                background: currentTab === 'clientes-convertidos' ? '#059669' : 'rgba(16, 185, 129, 0.16)',
+                color: currentTab === 'clientes-convertidos' ? '#FFF' : '#059669',
+                padding: '2px 7px',
+                borderRadius: '10px',
+                fontSize: '0.72rem',
+                fontWeight: 800
+              }}
+            >
+              {convertedCustomersCount}
+            </span>
+          </button>
+
+          <button
             onClick={() => setTab('comprovativos')}
             style={{
               padding: '12px 18px',
@@ -2583,7 +2629,11 @@ CREATE POLICY "Admins can manage crm_settings" ON public.crm_settings FOR ALL TO
 
                                 await updateLeadStatus(lead.id, newSt, `Estado alterado para ${newSt} no painel CRM.`);
                                 updateOrderStatus(orderCode, newSt, null, trackingNumber, calc.formattedDate);
-                                showToast(`Estado de ${lead.name} alterado para ${newSt}`);
+                                showToast(
+                                  newSt === 'Entregue'
+                                    ? `✓ Entrega de ${lead.name} confirmada! Transferido automaticamente para CLIENTES CONVERTIDOS | PÓS-VENDA.`
+                                    : `Estado de ${lead.name} alterado para ${newSt}`
+                                );
 
                                 // Notificar o cliente via Brevo quando a encomenda transitar de estado
                                 const customerEmail = lead.email || (lead.notes ? (lead.notes.match(/Email:\s*([^\s|]+@[^\s|]+)/i) || lead.notes.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/))?.[1] : '');
@@ -2761,6 +2811,18 @@ CREATE POLICY "Admins can manage crm_settings" ON public.crm_settings FOR ALL TO
               </div>
             )}
           </div>
+        )}
+
+        {/* ============================================================== */}
+        {/* ABA: CLIENTES CONVERTIDOS | PÓS-VENDA (ENTREGAS CONFIRMADAS)   */}
+        {/* ============================================================== */}
+        {currentTab === 'clientes-convertidos' && (
+          <ConvertedCustomersManager
+            leads={leads}
+            session={session}
+            refreshCRMData={refreshCRMData}
+            showToast={showToast}
+          />
         )}
 
         {/* ============================================================== */}

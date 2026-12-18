@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   Star,
   CheckCircle,
@@ -30,6 +30,7 @@ import { trackProductView, trackWhatsAppLead } from '../utils/pixelRetargeting';
 
 export default function ProductPage() {
   const { slug } = useParams();
+  const navigate = useNavigate();
   const { lang, t } = useLanguage();
   const {
     activeProducts,
@@ -466,7 +467,8 @@ export default function ProductPage() {
                         style={{ flex: 1, justifyContent: 'center' }}
                         onClick={() => {
                           setDirectCheckoutItem({ ...product, quantity: qty });
-                          setIsCheckoutOpen(true);
+                          setIsCheckoutOpen(false);
+                          navigate('/checkout');
                         }}
                       >
                         <ShoppingBag size={17} /> {t('buyNow')}

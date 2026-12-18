@@ -8,6 +8,10 @@ import {
   saveWebhookUrl as saveWebhookUrlService
 } from '../lib/crmService';
 import {
+  recordDeliveryConfirmation,
+  revokeDeliveryConfirmation
+} from '../lib/postSaleService';
+import {
   initSessionTracker,
   getAnalyticsData,
   incrementAnalyticsCounter
@@ -91,6 +95,8 @@ export function CRMProvider({ children }) {
     try {
       await updateLeadStatusInSupabase(leadId, newStatus, note);
 
+      const targetLead = leads.find(l => l.id === leadId);
+
       // Atualiza o estado em memória imediatamente
       setLeads(prev =>
         prev.map(lead => {
@@ -109,6 +115,23 @@ export function CRMProvider({ children }) {
           return lead;
         })
       );
+
+      // Transferência automática para CLIENTES CONVERTIDOS | PÓS-VENDA
+      // exclusivamente quando a entrega for efetivamente confirmada ("Entregue")
+      if (targetLead) {
+        const lowerNew = String(newStatus || '').trim().toLowerCase();
+        if (lowerNew === 'entregue' || lowerNew === 'entrega confirmada') {
+          recordDeliveryConfirmation(targetLead, { note }).catch(() => {});
+        } else if (
+          lowerNew === 'perdido' ||
+          lowerNew === 'cancelado' ||
+          lowerNew === 'recusado' ||
+          lowerNew === 'novo lead' ||
+          lowerNew === 'aguardando pagamento'
+        ) {
+          revokeDeliveryConfirmation(targetLead).catch(() => {});
+        }
+      }
     } catch (err) {
       console.error('Erro ao atualizar status do lead:', err);
       throw err;

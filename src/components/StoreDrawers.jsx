@@ -98,6 +98,15 @@ export default function StoreDrawers() {
   const [copiedKeyModal, setCopiedKeyModal] = useState('');
   const [isSubmittingModal, setIsSubmittingModal] = useState(false);
 
+  // Limpar estado anterior do modal quando abrir para um novo item/compra
+  useEffect(() => {
+    if (isCheckoutOpen) {
+      setCreatedOrderModal(null);
+      setReceiptFileModal(null);
+      setReceiptUploadedModal(false);
+    }
+  }, [isCheckoutOpen, directCheckoutItem?.id]);
+
   // Salvar carrinho automaticamente para recuperação
   useEffect(() => {
     if (cart.length > 0) {
@@ -1026,7 +1035,7 @@ export default function StoreDrawers() {
 
                   <button
                     type="submit"
-                    disabled={isSubmittingModal || itemsToOrder.length === 0}
+                    disabled={isSubmittingModal || checkoutItems.length === 0}
                     className="nav-btn nav-btn-orange"
                     style={{ width: '100%', padding: '12px', justifyContent: 'center', fontWeight: 900, fontSize: '0.95rem' }}
                   >
