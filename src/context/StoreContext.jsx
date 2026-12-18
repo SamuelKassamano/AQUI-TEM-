@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { PRODUCTS } from '../../data/products';
 import { createSlug } from '../utils/slug';
 import { getTranslatedProduct } from '../utils/productTranslations';
@@ -24,8 +24,13 @@ const WISHLIST_STORAGE_KEY = 'aquitem_wishlist_v1';
 const THEME_STORAGE_KEY = 'aquitem_theme_v1';
 const DELETED_PRODUCTS_KEY = 'aquitem_deleted_product_ids_v1';
 const INACTIVE_PRODUCTS_KEY = 'aquitem_inactive_product_ids_v1';
+const LIVE_PRODUCTS_CACHE_KEY = 'aquitem_live_products_cache_v2';
+const REMOTE_INACTIVE_CACHE_KEY = 'aquitem_remote_inactive_cache_v1';
 const COUPON_STORAGE_KEY = 'aquitem_christmas_coupon_v1';
 const FREE_GIFT_STORAGE_KEY = 'aquitem_christmas_gift_v1';
+
+const LIGHT_PRODUCT_COLUMNS =
+  'id,created_at,name,slug,description,price,sale_price,category,brand,stock,sku,active,old_price,rating,reviews_count,badge,specs,seo_title,seo_description,updated_at';
 
 export const CHRISTMAS_FREE_GIFT_MIN_QTY = 3;
 
@@ -146,6 +151,94 @@ export function setProductInactiveIdentifiers(keys = [], isInactive = true) {
   }
 }
 
+function loadCachedRemoteInactive() {
+  try {
+    const raw = localStorage.getItem(REMOTE_INACTIVE_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCachedRemoteInactive(rows = []) {
+  try {
+    if (!Array.isArray(rows)) return;
+    localStorage.setItem(REMOTE_INACTIVE_CACHE_KEY, JSON.stringify(rows));
+  } catch {
+    // ignore
+  }
+}
+
+function loadCachedLiveProducts() {
+  try {
+    const raw = localStorage.getItem(LIVE_PRODUCTS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) return null;
+
+    const deleted = getDeletedProductIdentifiers();
+    const localInactive = getInactiveProductIdentifiers();
+
+    return parsed
+      .filter(p => {
+        if (!p) return false;
+        const idStr = p.id ? String(p.id).toLowerCase().trim() : '';
+        const sbIdStr = p.supabaseId ? String(p.supabaseId).toLowerCase().trim() : '';
+        const slugStr = p.slug ? String(p.slug).toLowerCase().trim() : '';
+        const nameStr = p.name ? String(p.name).toLowerCase().trim() : '';
+        return !(
+          deleted.has(idStr) ||
+          deleted.has(sbIdStr) ||
+          deleted.has(slugStr) ||
+          deleted.has(nameStr)
+        );
+      })
+      .map(p => {
+        const idStr = p.id ? String(p.id).toLowerCase().trim() : '';
+        const sbIdStr = p.supabaseId ? String(p.supabaseId).toLowerCase().trim() : '';
+        const slugStr = p.slug ? String(p.slug).toLowerCase().trim() : '';
+        if (localInactive.has(idStr) || localInactive.has(sbIdStr) || localInactive.has(slugStr)) {
+          return { ...p, active: false };
+        }
+        return p;
+      });
+  } catch {
+    return null;
+  }
+}
+
+function saveCachedLiveProducts(list = []) {
+  if (!Array.isArray(list) || list.length === 0) return;
+  try {
+    localStorage.setItem(LIVE_PRODUCTS_CACHE_KEY, JSON.stringify(list));
+  } catch {
+    // Se exceder a quota por causa de imagens base64 grandes, guarda versão leve sem data:image > 25KB
+    try {
+      const compact = list.map(item => {
+        if (!item) return item;
+        const imgUrl = typeof item.image_url === 'string' ? item.image_url : '';
+        const img = typeof item.image === 'string' ? item.image : '';
+        const hasHugeUrl = imgUrl.startsWith('data:image/') && imgUrl.length > 25000;
+        const hasHugeImg = img.startsWith('data:image/') && img.length > 25000;
+        if (!hasHugeUrl && !hasHugeImg) return item;
+        return {
+          ...item,
+          image_url: hasHugeUrl ? '' : imgUrl,
+          image: hasHugeImg ? '' : img,
+          gallery: Array.isArray(item.gallery)
+            ? item.gallery.filter(g => !(typeof g === 'string' && g.startsWith('data:image/') && g.length > 25000))
+            : item.gallery
+        };
+      });
+      localStorage.setItem(LIVE_PRODUCTS_CACHE_KEY, JSON.stringify(compact));
+    } catch {
+      // ignore storage failure
+    }
+  }
+}
+
 export function StoreProvider({ children }) {
   const { lang } = useLanguage();
 
@@ -163,7 +256,8 @@ export function StoreProvider({ children }) {
 
   // Helper to merge catalog PRODUCTS with Supabase rows while ensuring deleted items NEVER resurrect
   // and inactive (`active === false`) items STAY inactive in both Admin and Storefront!
-  const combineCatalogWithSupabase = useCallback((supabaseRows = [], remoteInactiveRows = []) => {
+  const combineCatalogWithSupabase = useCallback((supabaseRows = [], remoteInactiveRows = [], options = {}) => {
+    const { onlyNewAdditionsFallback = false } = options || {};
     const deleted = getDeletedProductIdentifiers();
     const localInactive = getInactiveProductIdentifiers();
 
@@ -244,7 +338,7 @@ export function StoreProvider({ children }) {
           (dbProd.name && catProd.name && dbProd.name.toLowerCase().trim() === catProd.name.toLowerCase().trim())
       );
 
-      if (!alreadyInDb && (!hasDbRows || catProd.isNewAddition)) {
+      if (!alreadyInDb && ((!hasDbRows && !onlyNewAdditionsFallback) || catProd.isNewAddition)) {
         const finalProd = isMarkedInactive(catProd)
           ? { ...catProd, active: false }
           : catProd;
@@ -255,11 +349,30 @@ export function StoreProvider({ children }) {
     return Array.from(map.values());
   }, []);
 
-  // Products state (starts with all catalog items)
-  const [products, setProducts] = useState(() => combineCatalogWithSupabase([]));
+  // Products state:
+  // - Visita recorrente: carrega instantaneamente do último snapshot verificado do Supabase (0ms, sem flash de excluídos/inativos)
+  // - Primeira visita (sem cache): inicia vazio com loadingProducts=true (skeleton), nunca exibindo produtos excluídos ou inativos
+  const [products, setProducts] = useState(() => {
+    if (!isSupabaseConfigured || !supabase) {
+      return combineCatalogWithSupabase([], loadCachedRemoteInactive(), { onlyNewAdditionsFallback: true });
+    }
+    const cached = loadCachedLiveProducts();
+    return Array.isArray(cached) && cached.length > 0 ? cached : [];
+  });
 
-  const [loadingProducts, setLoadingProducts] = useState(false);
+  const [loadingProducts, setLoadingProducts] = useState(() => {
+    if (!isSupabaseConfigured || !supabase) return false;
+    const cached = loadCachedLiveProducts();
+    return !(Array.isArray(cached) && cached.length > 0);
+  });
   const [supabaseConnected, setSupabaseConnected] = useState(false);
+  const hasProductsRef = useRef(products.length > 0);
+
+  useEffect(() => {
+    if (products.length > 0) {
+      hasProductsRef.current = true;
+    }
+  }, [products.length]);
 
   // Cart state persisted in localStorage
   const [cart, setCart] = useState(() => {
@@ -384,65 +497,134 @@ export function StoreProvider({ children }) {
   const refreshProducts = useCallback(async () => {
     if (!isSupabaseConfigured || !supabase) {
       setSupabaseConnected(false);
+      setLoadingProducts(false);
       return null;
     }
 
-    setLoadingProducts(true);
-    try {
-      const [dbResult, inactiveResult] = await Promise.all([
-        supabase
-          .from('products')
-          .select('*')
-          .order('created_at', { ascending: true }),
-        fetch(`${SUPABASE_URL}/functions/v1/receipt-access`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            apikey: SUPABASE_PUBLISHABLE_KEY,
-            Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
-          },
-          body: JSON.stringify({ action: 'get-inactive-products' })
-        })
-          .then(r => (r.ok ? r.json() : null))
-          .catch(() => null)
-      ]);
+    const isColdStart = !hasProductsRef.current;
+    if (isColdStart) {
+      setLoadingProducts(true);
+    }
 
+    const syncCartWithProducts = (combinedList) => {
+      setCart(prevCart =>
+        prevCart.map(item => {
+          const liveMatch = combinedList.find(
+            p =>
+              String(p.id) === String(item.id) ||
+              (item.slug && p.slug === item.slug) ||
+              (item.name && p.name === item.name)
+          );
+          if (!liveMatch) return item;
+          return {
+            ...item,
+            image_url: liveMatch.image_url,
+            image: liveMatch.image,
+            price: getEffectivePrice(liveMatch),
+            stock: liveMatch.stock
+          };
+        })
+      );
+    };
+
+    try {
+      const inactivePromise = fetch(`${SUPABASE_URL}/functions/v1/receipt-access`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
+        },
+        body: JSON.stringify({ action: 'get-inactive-products' })
+      })
+        .then(r => (r.ok ? r.json() : null))
+        .catch(() => null);
+
+      const fullDbPromise = supabase
+        .from('products')
+        .select('*')
+        .order('created_at', { ascending: true });
+
+      // Em primeira visita sem cache, faz consulta leve (sem base64 pesados) em paralelo
+      // para mostrar os produtos reais em ~0.6s em vez de esperar 5-6s pelos base64
+      if (isColdStart) {
+        const lightDbPromise = supabase
+          .from('products')
+          .select(LIGHT_PRODUCT_COLUMNS)
+          .order('created_at', { ascending: true });
+
+        const [lightResult, inactiveResult] = await Promise.all([lightDbPromise, inactivePromise]);
+        const remoteInactiveRows = Array.isArray(inactiveResult?.inactive)
+          ? inactiveResult.inactive
+          : loadCachedRemoteInactive();
+
+        if (Array.isArray(inactiveResult?.inactive)) {
+          saveCachedRemoteInactive(inactiveResult.inactive);
+        }
+
+        if (!lightResult.error && Array.isArray(lightResult.data)) {
+          const fastCombined = combineCatalogWithSupabase(lightResult.data, remoteInactiveRows);
+          setSupabaseConnected(true);
+          setProducts(fastCombined);
+          hasProductsRef.current = true;
+          setLoadingProducts(false);
+        }
+
+        // Conclui hidratação completa (incluindo image_url customizados em base64) e grava cache verificado
+        const fullResult = await fullDbPromise;
+        if (!fullResult.error && Array.isArray(fullResult.data)) {
+          setSupabaseConnected(true);
+          const fullCombined = combineCatalogWithSupabase(fullResult.data, remoteInactiveRows);
+          setProducts(fullCombined);
+          hasProductsRef.current = true;
+          saveCachedLiveProducts(fullCombined);
+          syncCartWithProducts(fullCombined);
+          return fullCombined;
+        }
+
+        if (!hasProductsRef.current) {
+          const fallback = combineCatalogWithSupabase([], remoteInactiveRows, { onlyNewAdditionsFallback: true });
+          setProducts(fallback);
+          hasProductsRef.current = fallback.length > 0;
+        }
+        return null;
+      }
+
+      // Visita com cache já exibido ou refresh do painel admin: consulta completa silenciosa
+      const [dbResult, inactiveResult] = await Promise.all([fullDbPromise, inactivePromise]);
       const { data, error } = dbResult;
       const remoteInactiveRows = Array.isArray(inactiveResult?.inactive)
         ? inactiveResult.inactive
-        : [];
+        : loadCachedRemoteInactive();
+
+      if (Array.isArray(inactiveResult?.inactive)) {
+        saveCachedRemoteInactive(inactiveResult.inactive);
+      }
 
       if (!error && Array.isArray(data)) {
         setSupabaseConnected(true);
         const combined = combineCatalogWithSupabase(data, remoteInactiveRows);
         setProducts(combined);
-
-        // Sync any cart items with the latest product data
-        setCart(prevCart =>
-          prevCart.map(item => {
-            const liveMatch = combined.find(
-              p =>
-                String(p.id) === String(item.id) ||
-                (item.slug && p.slug === item.slug) ||
-                (item.name && p.name === item.name)
-            );
-            if (!liveMatch) return item;
-            return {
-              ...item,
-              image_url: liveMatch.image_url,
-              image: liveMatch.image,
-              price: getEffectivePrice(liveMatch),
-              stock: liveMatch.stock
-            };
-          })
-        );
+        hasProductsRef.current = true;
+        saveCachedLiveProducts(combined);
+        syncCartWithProducts(combined);
         return combined;
       } else {
         setSupabaseConnected(false);
+        if (!hasProductsRef.current) {
+          const fallback = combineCatalogWithSupabase([], remoteInactiveRows, { onlyNewAdditionsFallback: true });
+          setProducts(fallback);
+          hasProductsRef.current = fallback.length > 0;
+        }
         return null;
       }
     } catch (err) {
       setSupabaseConnected(false);
+      if (!hasProductsRef.current) {
+        const fallback = combineCatalogWithSupabase([], loadCachedRemoteInactive(), { onlyNewAdditionsFallback: true });
+        setProducts(fallback);
+        hasProductsRef.current = fallback.length > 0;
+      }
       return null;
     } finally {
       setLoadingProducts(false);
@@ -796,10 +978,12 @@ const createProduct = useCallback(
     if (normalizedRow.id) unmarkDeletedProductIdentifier(normalizedRow.id);
     if (normalizedRow.name) unmarkDeletedProductIdentifier(normalizedRow.name);
 
-    // Immediately add to products state
+    // Immediately add to products state and sync cache
     setProducts(prev => {
       const filtered = prev.filter(p => p.slug !== normalizedRow.slug && String(p.id) !== String(normalizedRow.id));
-      return [...filtered, normalizedRow];
+      const next = [...filtered, normalizedRow];
+      saveCachedLiveProducts(next);
+      return next;
     });
 
     await refreshProducts();
@@ -991,15 +1175,17 @@ const updateProduct = useCallback(
       if (id) saveLocalSeoMetadata(id, payloadToSave.seo_title, payloadToSave.seo_description);
     }
 
-    // Update local React state immediately so UI updates with zero latency
-    setProducts(prev =>
-      prev.map(p => {
+    // Update local React state immediately and sync cache so UI & reload update with zero latency
+    setProducts(prev => {
+      const next = prev.map(p => {
         if (String(p.id) === String(id) || String(p.id) === String(targetId)) {
           return normalizeProduct({ ...p, ...payloadToSave, id: targetId });
         }
         return p;
-      })
-    );
+      });
+      saveCachedLiveProducts(next);
+      return next;
+    });
 
     // Reload fresh data from Supabase
     const reloaded = await refreshProducts();
@@ -1076,16 +1262,18 @@ const deleteProduct = useCallback(
     if (targetSlug) saveDeletedProductIdentifier(targetSlug);
     if (targetName) saveDeletedProductIdentifier(targetName);
 
-    // 2. Remove imediatamente do estado do React
-    setProducts(prev =>
-      prev.filter(
+    // 2. Remove imediatamente do estado do React e actualiza cache local
+    setProducts(prev => {
+      const next = prev.filter(
         p =>
           String(p.id) !== String(id) &&
           (!targetId || String(p.id) !== String(targetId)) &&
           (!targetSlug || p.slug !== targetSlug) &&
           (!targetName || p.name.toLowerCase().trim() !== targetName.toLowerCase().trim())
-      )
-    );
+      );
+      saveCachedLiveProducts(next);
+      return next;
+    });
 
     // Limpa carrinho e favoritos
     setCart(prev =>

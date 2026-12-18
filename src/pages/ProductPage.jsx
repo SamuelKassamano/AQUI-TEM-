@@ -33,6 +33,7 @@ export default function ProductPage() {
   const { lang, t } = useLanguage();
   const {
     activeProducts,
+    loadingProducts,
     findProductBySlug,
     addToCart,
     cart,
@@ -145,6 +146,25 @@ export default function ProductPage() {
     const diffCat = others.filter(p => p.category !== rawProduct.category);
     return [...sameCat, ...diffCat].slice(0, 9).map(p => getTranslatedProduct(p, lang));
   }, [activeProducts, rawProduct, lang]);
+
+  if (!product && loadingProducts) {
+    return (
+      <Layout>
+        <div className="container" style={{ padding: '40px 16px', maxWidth: '1040px' }} aria-busy="true">
+          <div className="product-page-skeleton">
+            <div className="product-skeleton-media" style={{ height: '320px', borderRadius: '18px' }} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', paddingTop: '8px' }}>
+              <div className="product-skeleton-line" style={{ width: '35%', height: '14px' }} />
+              <div className="product-skeleton-line" style={{ width: '88%', height: '28px' }} />
+              <div className="product-skeleton-line" style={{ width: '46%', height: '30px' }} />
+              <div className="product-skeleton-line" style={{ width: '100%', height: '64px' }} />
+              <div className="product-skeleton-line" style={{ width: '72%', height: '44px', borderRadius: '12px' }} />
+            </div>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
 
   if (!product) {
     return (

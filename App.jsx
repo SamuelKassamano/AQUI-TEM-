@@ -68,6 +68,7 @@ export default function App() {
   const { openCRM } = useCRM();
   const {
     activeProducts,
+    loadingProducts,
     cart,
     addToCart,
     setIsCartOpen,
@@ -716,7 +717,7 @@ export default function App() {
                 className={`category-chip ${selectedCategory === cat ? 'active' : ''}`}
                 onClick={() => setSelectedCategory(cat)}
               >
-                <span>{CATEGORY_ICONS[cat] || '📦'}</span> {getTranslatedCategory(cat, lang)} ({categoryCounts[cat] || 0})
+                <span>{CATEGORY_ICONS[cat] || '📦'}</span> {getTranslatedCategory(cat, lang)} ({loadingProducts && activeProducts.length === 0 ? '...' : (categoryCounts[cat] || 0)})
               </button>
             ))}
 
@@ -742,7 +743,7 @@ export default function App() {
         <section className="products-section">
           <div className="section-header">
             <h2 className="section-title christmas-section-title">
-              🎄 {t('featuredProducts')} ({filteredProducts.length})
+              🎄 {t('featuredProducts')} ({loadingProducts && activeProducts.length === 0 ? '...' : filteredProducts.length})
               <span className="christmas-title-tag">🎁 Presentes de Natal</span>
             </h2>
 
@@ -769,7 +770,22 @@ export default function App() {
             </div>
           </div>
 
-          {filteredProducts.length === 0 ? (
+          {loadingProducts && activeProducts.length === 0 ? (
+            <div className="products-grid" aria-busy="true" aria-label="A carregar produtos">
+              {Array.from({ length: 8 }).map((_, idx) => (
+                <div key={idx} className="product-card product-skeleton-card">
+                  <div className="product-skeleton-media" />
+                  <div className="product-skeleton-body">
+                    <div className="product-skeleton-line" style={{ width: '42%', height: '11px' }} />
+                    <div className="product-skeleton-line" style={{ width: '92%', height: '15px' }} />
+                    <div className="product-skeleton-line" style={{ width: '74%', height: '15px' }} />
+                    <div className="product-skeleton-line" style={{ width: '54%', height: '20px', marginTop: '6px' }} />
+                    <div className="product-skeleton-line" style={{ width: '100%', height: '36px', borderRadius: '10px', marginTop: '8px' }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : filteredProducts.length === 0 ? (
             <div style={{
               textAlign: 'center',
               padding: '60px 20px',

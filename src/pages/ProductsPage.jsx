@@ -30,6 +30,7 @@ export default function ProductsPage() {
 
   const {
     activeProducts,
+    loadingProducts,
     getEffectivePrice,
     getPreviousPrice,
     formatPriceKz
@@ -253,9 +254,15 @@ export default function ProductsPage() {
         {/* Results Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
           <div style={{ fontSize: '0.92rem', color: 'var(--text-muted)' }}>
-            Mostrando <strong>{filteredProducts.length}</strong> {filteredProducts.length === 1 ? 'produto' : 'produtos'}
-            {selectedCategory !== 'Todos' && <span> na categoria <strong>{selectedCategory}</strong></span>}
-            {searchQuery && <span> para "<strong>{searchQuery}</strong>"</span>}
+            {loadingProducts && activeProducts.length === 0 ? (
+              <span>A carregar catálogo actualizado...</span>
+            ) : (
+              <>
+                Mostrando <strong>{filteredProducts.length}</strong> {filteredProducts.length === 1 ? 'produto' : 'produtos'}
+                {selectedCategory !== 'Todos' && <span> na categoria <strong>{selectedCategory}</strong></span>}
+                {searchQuery && <span> para "<strong>{searchQuery}</strong>"</span>}
+              </>
+            )}
           </div>
 
           {(selectedCategory !== 'Todos' || searchQuery || stockOnly) && (
@@ -284,7 +291,22 @@ export default function ProductsPage() {
         </div>
 
         {/* Products Grid */}
-        {filteredProducts.length === 0 ? (
+        {loadingProducts && activeProducts.length === 0 ? (
+          <div className="products-grid" aria-busy="true" aria-label="A carregar produtos">
+            {Array.from({ length: 8 }).map((_, idx) => (
+              <div key={idx} className="product-card product-skeleton-card">
+                <div className="product-skeleton-media" />
+                <div className="product-skeleton-body">
+                  <div className="product-skeleton-line" style={{ width: '42%', height: '11px' }} />
+                  <div className="product-skeleton-line" style={{ width: '92%', height: '15px' }} />
+                  <div className="product-skeleton-line" style={{ width: '74%', height: '15px' }} />
+                  <div className="product-skeleton-line" style={{ width: '54%', height: '20px', marginTop: '6px' }} />
+                  <div className="product-skeleton-line" style={{ width: '100%', height: '36px', borderRadius: '10px', marginTop: '8px' }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : filteredProducts.length === 0 ? (
           <div
             style={{
               textAlign: 'center',

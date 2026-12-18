@@ -6073,3 +6073,66 @@ a {
     padding: 1px 3px;
   }
 }
+
+/* ==========================================================================
+   SKELETON LOADING (EVITA FLASH DE PRODUTOS EXCLUÍDOS / INATIVOS NO LOAD)
+   ========================================================================== */
+@keyframes productSkeletonShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.product-skeleton-card {
+  pointer-events: none;
+  overflow: hidden;
+  border: 1px solid var(--border-light);
+  background: var(--bg-card);
+  border-radius: 16px;
+}
+
+.product-skeleton-media,
+.product-skeleton-line {
+  background: linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0.14) 25%,
+    rgba(148, 163, 184, 0.28) 50%,
+    rgba(148, 163, 184, 0.14) 75%
+  );
+  background-size: 200% 100%;
+  animation: productSkeletonShimmer 1.35s ease-in-out infinite;
+}
+
+.product-skeleton-media {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px 12px 0 0;
+}
+
+.product-skeleton-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.product-skeleton-line {
+  border-radius: 6px;
+}
+
+.product-page-skeleton {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+@media (max-width: 768px) {
+  .product-page-skeleton {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+}
