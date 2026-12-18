@@ -2612,8 +2612,8 @@ CREATE POLICY "Admins can manage crm_settings" ON public.crm_settings FOR ALL TO
                             onClick={async () => {
                               if (confirm(`Deseja eliminar a encomenda de ${lead.name}?`)) {
                                 try {
-                                  await deleteLead(lead.id);
-                                  showToast('Registo excluído.');
+                                  await deleteLead(lead.id, lead.leadCode || lead.lead_code || '');
+                                  showToast('Registo excluído com sucesso.');
                                 } catch (err) {
                                   showToast(`Erro ao excluir: ${err.message}`);
                                 }

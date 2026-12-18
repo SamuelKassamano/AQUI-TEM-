@@ -312,7 +312,7 @@ export default function AdminLayoutShell({
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Abrir menu"
             >
-              <Menu size={19} />
+              <Menu size={17} />
             </button>
             <button
               type="button"
@@ -320,17 +320,21 @@ export default function AdminLayoutShell({
               onClick={() => setSidebarCollapsed(prev => !prev)}
               title={sidebarCollapsed ? 'Expandir barra lateral' : 'Recolher barra lateral'}
             >
-              <Menu size={18} />
+              <Menu size={16} />
             </button>
 
-            <div style={{ minWidth: 0 }}>
-              <div className="adm-topbar-title">Painel Administrativo</div>
+            <div className="adm-topbar-heading">
+              <div className="adm-topbar-title">
+                <span className="adm-title-desktop">Painel Administrativo</span>
+                <span className="adm-title-mobile">Painel ADM</span>
+                <span
+                  className="adm-status-dot-inline"
+                  style={{ background: supabaseConnected ? '#16A34A' : '#D97706' }}
+                  title={supabaseConnected ? 'Supabase Online' : 'A sincronizar...'}
+                />
+              </div>
               <div className="adm-topbar-crumb">
                 <span>{activeMeta.areaLabel}</span>
-                <span>·</span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: supabaseConnected ? '#16A34A' : '#D97706', fontWeight: 700 }}>
-                  <Database size={11} /> {supabaseConnected ? 'Online' : 'A sincronizar'}
-                </span>
               </div>
             </div>
           </div>
@@ -342,18 +346,19 @@ export default function AdminLayoutShell({
             className="adm-global-search-trigger"
             title="Abrir Pesquisa Global (Ctrl + K)"
           >
-            <Search size={16} color="#F37021" style={{ flexShrink: 0 }} />
+            <Search size={14} color="#F37021" style={{ flexShrink: 0 }} />
             <span className="adm-global-search-placeholder">
-              Pesquisar clientes, leads, encomendas, produtos, comprovativos...
+              Pesquisar clientes, leads, encomendas, produtos...
             </span>
-            <kbd className="adm-kbd">Ctrl + K</kbd>
+            <kbd className="adm-kbd">Ctrl+K</kbd>
           </button>
 
           {/* Ações à Direita: ADM IA + Notificações + Perfil */}
           <div className="adm-topbar-right">
-            <button type="button" onClick={onOpenAi} className="adm-ai-header-btn">
-              <Sparkles size={15} />
-              <span>ADM IA</span>
+            <button type="button" onClick={onOpenAi} className="adm-ai-header-btn" title="Abrir ADM AI Assistant">
+              <Sparkles size={13} style={{ flexShrink: 0 }} />
+              <span className="adm-ai-label-desktop">ADM IA</span>
+              <span className="adm-ai-label-mobile">IA</span>
             </button>
 
             {/* Notificações */}
@@ -368,7 +373,7 @@ export default function AdminLayoutShell({
                 title="Notificações e Alertas"
                 style={{ position: 'relative' }}
               >
-                <Bell size={18} />
+                <Bell size={16} />
                 {totalNotifCount > 0 && (
                   <span className="adm-bell-badge">{totalNotifCount > 99 ? '99+' : totalNotifCount}</span>
                 )}

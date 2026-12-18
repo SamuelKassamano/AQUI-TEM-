@@ -138,11 +138,26 @@ export function CRMProvider({ children }) {
     }
   };
 
-  // Exclusão de lead pelo administrador
-  const deleteLead = async (leadId) => {
+  // Exclusão de lead pelo administrador (suporta leads UUID, locais e de teste)
+  const deleteLead = async (leadId, leadCode = null) => {
     try {
-      await deleteLeadFromSupabase(leadId);
-      setLeads(prev => prev.filter(l => l.id !== leadId));
+      const target = leads.find(
+        l => String(l.id) === String(leadId) || (leadCode && String(l.leadCode) === String(leadCode))
+      );
+      const resolvedCode = leadCode || target?.leadCode || target?.lead_code || '';
+
+      await deleteLeadFromSupabase(leadId, resolvedCode);
+      setLeads(prev =>
+        prev.filter(
+          l =>
+            String(l.id) !== String(leadId) &&
+            (!resolvedCode || String(l.leadCode) !== String(resolvedCode))
+        )
+      );
+
+      if (target) {
+        revokeDeliveryConfirmation(target).catch(() => {});
+      }
     } catch (err) {
       console.error('Erro ao excluir lead:', err);
       throw err;

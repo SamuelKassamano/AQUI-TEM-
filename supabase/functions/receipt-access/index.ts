@@ -106,6 +106,82 @@ Deno.serve(async (req: Request) => {
     const { action = 'get-signed-url', orderCode, receiptToken, storagePath, expiresIn = 1800 } = body || {};
 
     // =========================================================================
+    // ACÇÃO ADMINISTRATIVA: ELIMINAR LEAD / ENCOMENDA DE TESTE (COM AUTENTICAÇÃO ADMIN)
+    // =========================================================================
+    if (action === 'delete-lead') {
+      const isAdmin = await verifyAdminAuth(req, supabaseUrl, supabaseAnonKey, supabaseServiceRoleKey);
+      if (!isAdmin) {
+        return new Response(
+          JSON.stringify({ success: false, message: 'Acesso negado: apenas administradores autenticados podem eliminar leads.' }),
+          { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const rawLeadId = String(body.leadId || body.id || '').trim();
+      const rawLeadCode = String(body.leadCode || body.lead_code || orderCode || '').trim();
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawLeadId);
+
+      if (!isUuid && !rawLeadCode) {
+        return new Response(
+          JSON.stringify({ success: true, deletedCount: 0, message: 'Lead local sem registo na base de dados.' }),
+          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const adminClient = createClient(supabaseUrl, supabaseServiceRoleKey, {
+        auth: { persistSession: false }
+      });
+
+      // Localizar os IDs reais em public.crm_leads
+      const idsToDelete = new Set<string>();
+      if (isUuid) idsToDelete.add(rawLeadId);
+
+      if (rawLeadCode) {
+        const { data: codeMatches } = await adminClient
+          .from('crm_leads')
+          .select('id')
+          .eq('lead_code', rawLeadCode);
+        for (const row of codeMatches || []) {
+          if (row?.id) idsToDelete.add(String(row.id));
+        }
+      }
+
+      const targetIds = Array.from(idsToDelete);
+      if (targetIds.length === 0) {
+        return new Response(
+          JSON.stringify({ success: true, deletedCount: 0, message: 'Registo já não existe na base de dados.' }),
+          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      // Desvincular possíveis referências em tabelas auxiliares antes de apagar (evita erro FK 23503)
+      for (const auxTable of ['whatsapp_notification_logs', 'brevo_notification_logs', 'email_logs']) {
+        try {
+          await adminClient.from(auxTable).delete().in('lead_id', targetIds);
+        } catch (_ignore) {
+          // Tabela auxiliar pode não existir ou não ter coluna lead_id
+        }
+      }
+
+      const { error: delErr } = await adminClient
+        .from('crm_leads')
+        .delete()
+        .in('id', targetIds);
+
+      if (delErr) {
+        return new Response(
+          JSON.stringify({ success: false, message: `Falha ao eliminar lead no Supabase: ${delErr.message}` }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({ success: true, deletedCount: targetIds.length }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // =========================================================================
     // ACÇÃO DE RASTREIO PÚBLICO SEGURO (Sem necessidade de token criptográfico)
     // Regra: Retorna apenas progresso e marcos sem expor dados pessoais a terceiros
     // =========================================================================

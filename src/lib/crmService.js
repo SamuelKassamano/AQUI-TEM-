@@ -314,25 +314,56 @@ export async function updateLeadStatusInSupabase(leadId, newStatus, note = '') {
 
 /**
  * Elimina um lead no Supabase (Administradores apenas).
+ * Suporta tanto UUIDs reais como leads locais/de teste (lead-*, local-*) e
+ * utiliza fallback seguro via Edge Function 'receipt-access' se o RLS ou FK bloquear delete direto.
  */
-export async function deleteLeadFromSupabase(leadId) {
+export async function deleteLeadFromSupabase(leadId, leadCode = null) {
   await requireAdminSession();
 
-  if (!isSupabaseConfigured || !supabase) {
-    throw new Error('Supabase não configurado.');
+  const rawId = typeof leadId === 'object' && leadId !== null ? String(leadId.id || '').trim() : String(leadId || '').trim();
+  const rawCode =
+    leadCode ||
+    (typeof leadId === 'object' && leadId !== null ? String(leadId.leadCode || leadId.lead_code || '').trim() : '');
+
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawId);
+
+  if (isSupabaseConfigured && supabase) {
+    let directError = null;
+
+    if (isUuid) {
+      const { error } = await supabase
+        .from('crm_leads')
+        .delete()
+        .eq('id', rawId);
+      directError = error || null;
+    }
+
+    // Se falhou por RLS/FK ou se o ID não é UUID (ex.: lead-179... criado em sessão),
+    // elimina de forma atómica e autenticada via Edge Function receipt-access (action: delete-lead)
+    if (directError || (!isUuid && rawCode)) {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+
+      const { data: fnData, error: fnErr } = await supabase.functions.invoke('receipt-access', {
+        body: {
+          action: 'delete-lead',
+          leadId: isUuid ? rawId : '',
+          leadCode: rawCode
+        },
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined
+      });
+
+      if (fnErr || fnData?.success === false) {
+        // Se directError existia e a Edge Function também falhou, lança erro legível
+        if (directError) {
+          throw new Error(fnData?.message || fnErr?.message || directError.message || 'Não foi possível eliminar o lead.');
+        }
+      }
+    }
   }
 
-  const { error } = await supabase
-    .from('crm_leads')
-    .delete()
-    .eq('id', leadId);
-
-  if (error) {
-    throw error;
-  }
-
-  // Remove também do backup local
-  removeLocalLeadBackup(leadId);
+  // Remove também do backup local por ID e por código
+  removeLocalLeadBackup(rawId, rawCode);
   return true;
 }
 
@@ -434,10 +465,15 @@ function saveLocalLeadBackup(lead) {
   } catch {}
 }
 
-function removeLocalLeadBackup(leadId) {
+function removeLocalLeadBackup(leadId, leadCode = '') {
   try {
     const existing = getLocalLeadsBackup();
-    const updated = existing.filter(l => l.id !== leadId);
+    const updated = existing.filter(l => {
+      if (!l) return false;
+      if (leadId && String(l.id) === String(leadId)) return false;
+      if (leadCode && (String(l.leadCode) === String(leadCode) || String(l.lead_code) === String(leadCode))) return false;
+      return true;
+    });
     localStorage.setItem(LOCAL_LEADS_BACKUP_KEY, JSON.stringify(updated));
   } catch {}
 }
