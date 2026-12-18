@@ -907,7 +907,7 @@ export default function StoreDrawers() {
                     />
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div className="adm-form-grid-2">
                     <div className="form-group">
                       <label className="form-label">Telemóvel *</label>
                       <input
@@ -934,7 +934,7 @@ export default function StoreDrawers() {
                   </div>
 
                   {/* Província & Município */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div className="adm-form-grid-2">
                     <div className="form-group">
                       <label className="form-label">Província *</label>
                       <select

@@ -563,12 +563,12 @@ export default function CheckoutPage() {
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-                  gap: '24px'
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
+                  gap: '20px'
                 }}
               >
                 {/* COLUNA ESQUERDA: DADOS DO CLIENTE & ENTREGA */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0 }}>
                   <div
                     style={{
                       background: 'var(--bg-card)',

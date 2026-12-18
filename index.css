@@ -6143,6 +6143,8 @@ a {
 .adm-shell {
   display: flex;
   min-height: 100vh;
+  max-width: 100%;
+  overflow-x: clip;
   background: #F6F7FB;
   color: #0F172A;
 }
@@ -6398,6 +6400,8 @@ a {
 .adm-main-area {
   flex: 1;
   min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
   display: flex;
   flex-direction: column;
 }
@@ -6903,7 +6907,7 @@ a {
 .adm-svg-chart {
   width: 100%;
   height: auto;
-  min-width: 340px;
+  min-width: 0;
   display: block;
 }
 
@@ -7499,13 +7503,91 @@ a {
 @media (max-width: 640px) {
   .adm-kpi-grid-5 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .adm-kpi-grid-5 > :last-child {
+    grid-column: 1 / -1;
+  }
+  .adm-kpi-card {
+    padding: 12px 10px;
+    gap: 8px;
+  }
+  .adm-kpi-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+  .adm-kpi-value {
+    font-size: 1.18rem;
+  }
+  .adm-kpi-value.compact {
+    font-size: 0.96rem;
+    word-break: break-word;
+  }
+  .adm-kpi-label {
+    font-size: 0.69rem;
+  }
+  .adm-kpi-trend {
+    font-size: 0.65rem;
   }
   .adm-topbar {
-    padding: 8px 12px;
+    padding: 8px 10px;
+    gap: 6px;
+    min-height: 56px;
+  }
+  .adm-topbar-left {
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+  }
+  .adm-topbar-title {
+    font-size: 0.84rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .adm-topbar-right {
+    gap: 6px;
+  }
+  .adm-global-search-trigger {
+    flex: 0 0 auto;
+    width: 36px;
+    max-width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+  .adm-ai-header-btn {
+    padding: 7px 10px;
+    font-size: 0.72rem;
+    gap: 4px;
+  }
+  .adm-profile-trigger {
+    padding: 3px;
+  }
+  .adm-profile-trigger svg {
+    display: none;
+  }
+  .adm-popover {
+    width: min(300px, calc(100vw - 20px));
+    max-width: calc(100vw - 20px);
+    right: -4px;
+  }
+  .adm-context-bar {
+    padding: 10px 12px;
     gap: 8px;
   }
   .adm-content-body {
-    padding: 14px 12px 48px;
+    padding: 12px 10px 48px;
+  }
+  .adm-panel-card {
+    padding: 13px 12px;
+    border-radius: 13px;
+  }
+  .adm-overview-title {
+    font-size: 1.25rem;
+  }
+  .adm-overview-top {
+    align-items: flex-start;
   }
   .adm-topbar-crumb {
     display: none;
@@ -7513,5 +7595,132 @@ a {
   .adm-kbd {
     display: none;
   }
+  .adm-donut-layout {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .adm-mini-table th,
+  .adm-mini-table td {
+    padding: 7px 5px;
+    font-size: 0.74rem;
+  }
 }
+
+/* ==========================================================================
+   GARANTIA GLOBAL ANTI-OVERFLOW MOBILE (ADMIN + LOJA PÚBLICA)
+   ========================================================================== */
+html,
+body,
+#root,
+.app-container {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.adm-form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.adm-form-grid-3 {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 8px;
+}
+
+.adm-yearly-row {
+  display: grid;
+  grid-template-columns: 75px 1fr 110px 100px;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.82rem;
+  background: var(--bg-card);
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-light);
+}
+
+.adm-content-body > *,
+.adm-content-body section,
+.adm-content-body form {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.adm-content-body pre,
+.adm-content-body code {
+  max-width: 100%;
+  overflow-x: auto;
+  word-break: break-word;
+}
+
+.adm-content-body p,
+.adm-content-body span,
+.adm-content-body strong,
+.adm-content-body a {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+  .adm-form-grid-2,
+  .adm-form-grid-3 {
+    grid-template-columns: 1fr !important;
+  }
+
+  .adm-yearly-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 10px;
+    padding: 10px;
+  }
+
+  .adm-yearly-row > :nth-child(2) {
+    grid-column: 1 / -1;
+    order: 2;
+  }
+
+  .modal-overlay {
+    padding: 10px !important;
+    box-sizing: border-box;
+  }
+
+  .modal-content {
+    width: calc(100vw - 20px) !important;
+    max-width: calc(100vw - 20px) !important;
+    padding: 16px !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+  }
+
+  .modal-content .form-row,
+  .modal-content [style*="grid-template-columns: 1fr 1fr"],
+  .modal-content [style*="grid-template-columns: 120px"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  .adm-content-body input.form-input,
+  .adm-content-body select.form-input,
+  .adm-content-body textarea.form-input {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .adm-content-body [style*="overflow-x: auto"],
+  .adm-content-body [style*="overflowX: auto"] {
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+
+  /* Evita qualquer overflow horizontal em páginas públicas no celular */
+  .container,
+  .product-page-container,
+  .products-page-container,
+  main {
+    max-width: 100%;
+    overflow-x: clip;
+    box-sizing: border-box;
+  }
+}
+
 

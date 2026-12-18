@@ -2734,7 +2734,7 @@ CREATE POLICY "Admins can manage crm_settings" ON public.crm_settings FOR ALL TO
             </div>
 
             {/* Fontes de Tráfego & Produtos */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '18px' }}>
               <div style={{ background: 'var(--bg-card)', padding: '20px', borderRadius: '16px', border: '1px solid var(--border-light)' }}>
                 <h4 style={{ margin: '0 0 14px', fontSize: '1rem', fontWeight: 800 }}>Origem dos Acessos & Campanhas</h4>
                 {Object.entries(analytics.sources || {}).length === 0 ? (

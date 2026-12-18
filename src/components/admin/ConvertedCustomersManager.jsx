@@ -620,7 +620,7 @@ export default function ConvertedCustomersManager({
           className="form-input"
           value={postSaleFilter}
           onChange={e => setPostSaleFilter(e.target.value)}
-          style={{ width: 'auto', minWidth: '175px', margin: 0, fontSize: '0.82rem' }}
+          style={{ flex: '1 1 160px', minWidth: 0, maxWidth: '100%', margin: 0, fontSize: '0.82rem' }}
         >
           <option value="all">Pós-Venda: Todos ({dataset.customers.length})</option>
           <option value="scheduled">Contactos Agendados ({summary.scheduledFollowupsCount})</option>
@@ -635,7 +635,7 @@ export default function ConvertedCustomersManager({
           className="form-input"
           value={satisfactionFilter}
           onChange={e => setSatisfactionFilter(e.target.value)}
-          style={{ width: 'auto', minWidth: '160px', margin: 0, fontSize: '0.82rem' }}
+          style={{ flex: '1 1 150px', minWidth: 0, maxWidth: '100%', margin: 0, fontSize: '0.82rem' }}
         >
           <option value="all">Satisfação: Todas</option>
           <option value="Muito Satisfeito">Muito Satisfeito</option>
@@ -649,7 +649,7 @@ export default function ConvertedCustomersManager({
           className="form-input"
           value={sortBy}
           onChange={e => setSortBy(e.target.value)}
-          style={{ width: 'auto', minWidth: '175px', margin: 0, fontSize: '0.82rem' }}
+          style={{ flex: '1 1 160px', minWidth: 0, maxWidth: '100%', margin: 0, fontSize: '0.82rem' }}
         >
           <option value="total_desc">Ordenar: Maior Valor Total</option>
           <option value="annual_desc">Maior Acumulado {selectedYear}</option>
@@ -720,7 +720,7 @@ export default function ConvertedCustomersManager({
                 {/* Linha Superior: Identificação + Indicadores Financeiros */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '14px' }}>
                   {/* Identificação do Cliente */}
-                  <div style={{ flex: '1 1 300px', minWidth: 0 }}>
+                  <div style={{ flex: '1 1 260px', minWidth: 0, maxWidth: '100%' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       <button
                         type="button"
@@ -802,9 +802,11 @@ export default function ConvertedCustomersManager({
                   <div
                     style={{
                       display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(115px, 1fr))',
                       gap: '8px',
-                      flex: '1 1 360px',
+                      flex: '1 1 260px',
+                      minWidth: 0,
+                      width: '100%',
                       maxWidth: '520px'
                     }}
                   >
@@ -1014,7 +1016,7 @@ export default function ConvertedCustomersManager({
                     {dataset.availableYears.map(yr => {
                       const row = selectedCustomer.yearlyBreakdown[yr] || { year: yr, total: 0, count: 0, avgTicket: 0, shareOfYearPct: 0 };
                       return (
-                        <div key={yr} style={{ display: 'grid', gridTemplateColumns: '75px 1fr 110px 100px', gap: '10px', alignItems: 'center', fontSize: '0.82rem', background: 'var(--bg-card)', padding: '8px 12px', borderRadius: '10px', border: '1px solid var(--border-light)' }}>
+                        <div key={yr} className="adm-yearly-row">
                           <strong>{yr}</strong>
                           <div>
                             <div style={{ fontWeight: 800, color: row.total > 0 ? 'var(--text-main)' : 'var(--text-muted)' }}>{formatKz(row.total)}</div>
@@ -1202,7 +1204,7 @@ export default function ConvertedCustomersManager({
                     Registar Contacto Posterior
                   </h4>
                   <form onSubmit={handleAddContact} style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '14px' }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    <div className="adm-form-grid-2">
                       <select
                         className="form-input"
                         value={contactForm.channel}
@@ -1271,7 +1273,7 @@ export default function ConvertedCustomersManager({
                     <AlertTriangle size={16} /> Reclamações ou Ocorrências ({selectedCustomer.postSale.complaints.length})
                   </h4>
                   <form onSubmit={handleAddComplaint} style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '12px' }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '8px' }}>
+                    <div className="adm-form-grid-2">
                       <input
                         type="text"
                         className="form-input"
@@ -1336,7 +1338,7 @@ export default function ConvertedCustomersManager({
                     <Wrench size={16} /> Histórico de Assistência &amp; Garantia ({selectedCustomer.postSale.assistance.length})
                   </h4>
                   <form onSubmit={handleAddAssistance} style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '12px' }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                    <div className="adm-form-grid-2">
                       <select
                         className="form-input"
                         value={assistanceForm.type}
@@ -1394,7 +1396,7 @@ export default function ConvertedCustomersManager({
                     <Sparkles size={16} /> Novas Oportunidades de Venda ({selectedCustomer.postSale.opportunities.length})
                   </h4>
                   <form onSubmit={handleAddOpportunity} style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '12px' }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '8px' }}>
+                    <div className="adm-form-grid-3">
                       <input
                         type="text"
                         className="form-input"

@@ -188,7 +188,7 @@ export default function ProductsPage() {
         >
           {/* Search bar inside catalog */}
           <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '16px' }}>
-            <div style={{ position: 'relative', flex: 1, minWidth: '260px' }}>
+            <div style={{ position: 'relative', flex: '1 1 200px', minWidth: 0, maxWidth: '100%' }}>
               <Search size={16} style={{ position: 'absolute', left: 14, top: 13, color: 'var(--text-muted)' }} />
               <input
                 type="text"
